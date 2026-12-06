@@ -40,6 +40,8 @@ In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the pr
 | Rotate counterclockwise | Unbound |
 | Hard drop | Right click (or its own key, unbound) |
 
+**Stopping:** sneak and right-click the Game Base (empty hand or Remote). The game ends, the cells clear and you see the score; the frame stays for the next game. Sneak and right-click again to put the board away, leaving just the base. Breaking the base also removes everything, and the base drops itself.
+
 WASD, jumping and the mouse still work, so you can walk around while playing. Rebind the keys in Options > Controls > Key Binds, under "Blockfall (while holding a Remote)". The Remote works up to 64 blocks from its base.
 
 ## Test commands
@@ -65,7 +67,8 @@ Still available alongside the Remote. Each acts on the Game Base nearest you, wi
 7. Walk more than 64 blocks away and press a key: "Too far from the board". Come back and it works again.
 8. Use an unlinked Remote: "This Remote isn't linked".
 9. Link a second Remote to a second base: each controls only its own board.
-10. Check Options > Controls > Key Binds: the six Blockfall keys are there and can be rebound.
+10. During a game, sneak and right-click the base (with the Remote, then try again with an empty hand): "Game stopped", the cells clear and chat shows the score. Sneak and right-click again: "Board put away", only the base remains. Right-click it to build the board and play again.
+11. Check Options > Controls > Key Binds: the six Blockfall keys are there and can be rebound.
 
 Known for now: games aren't saved over a reload, and standing inside the playfield when a shape lands there can suffocate you. Both are handled in stage 7.
 

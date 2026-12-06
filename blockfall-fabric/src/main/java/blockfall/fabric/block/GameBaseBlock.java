@@ -4,12 +4,18 @@ import blockfall.core.BlockfallGame;
 import blockfall.core.Difficulty;
 import blockfall.fabric.block.entity.GameBaseBlockEntity;
 import blockfall.fabric.block.entity.ModBlockEntities;
+import blockfall.fabric.item.ModItems;
+import blockfall.fabric.item.RemoteLink;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -33,8 +39,9 @@ import org.jetbrains.annotations.Nullable;
  * beyond the base in that direction, across the player's view, so its left-to-right runs toward
  * {@code FACING.getClockWise()}, the player's right.
  *
- * <p>Right-click: starts a Normal game if none is running (the setup menu replaces this in stage 6),
- * otherwise shows the score.
+ * <p>Right-click with a Remote: links it to this base; once linked, starts a game or shows the score.
+ * Right-click with anything else: starts a Normal game if none is running, otherwise shows the score.
+ * The setup menu replaces starting this way in stage 6.
  */
 public class GameBaseBlock extends BaseEntityBlock {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -76,19 +83,43 @@ public class GameBaseBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-			BlockHitResult hit) {
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+			InteractionHand hand, BlockHitResult hit) {
+		if (!stack.is(ModItems.REMOTE)) {
+			return super.useItemOn(stack, state, level, pos, player, hand, hit);
+		}
 		if (level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof GameBaseBlockEntity base) {
-			if (base.isRunning()) {
-				BlockfallGame game = base.game();
-				player.sendOverlayMessage(Component.literal("Score " + game.score() + "   Lines " + game.lines()
-						+ "   Level " + game.level()));
+			GlobalPos here = GlobalPos.of(level.dimension(), pos);
+			RemoteLink link = stack.get(ModItems.REMOTE_LINK);
+			if (link == null || !link.target().equals(here)) {
+				stack.set(ModItems.REMOTE_LINK, new RemoteLink(here));
+				stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+				player.sendOverlayMessage(Component.literal("Remote linked to this Game Base. Right-click again to start."));
 			} else {
-				Component problem = base.start(serverLevel, Difficulty.NORMAL);
-				player.sendOverlayMessage(problem != null ? problem
-						: Component.literal("Blockfall started on Normal. Control it with /blockfall."));
+				startOrShowScore(serverLevel, base, player);
 			}
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+			BlockHitResult hit) {
+		if (level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof GameBaseBlockEntity base) {
+			startOrShowScore(serverLevel, base, player);
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	private static void startOrShowScore(ServerLevel level, GameBaseBlockEntity base, Player player) {
+		if (base.isRunning()) {
+			BlockfallGame game = base.game();
+			player.sendOverlayMessage(Component.literal("Score " + game.score() + "   Lines " + game.lines()
+					+ "   Level " + game.level()));
+		} else {
+			Component problem = base.start(level, Difficulty.NORMAL);
+			player.sendOverlayMessage(problem != null ? problem
+					: Component.literal("Blockfall started on Normal."));
+		}
 	}
 }

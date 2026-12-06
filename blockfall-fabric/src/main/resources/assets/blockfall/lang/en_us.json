@@ -1,5 +1,14 @@
 {
   "block.blockfall.game_base": "Game Base",
   "block.blockfall.board_cell": "Board Cell",
-  "block.blockfall.frame": "Board Frame"
+  "block.blockfall.frame": "Board Frame",
+  "item.blockfall.remote": "Remote",
+  "item.blockfall.remote.linked": "Linked to Game Base at %s, %s, %s",
+  "key.category.blockfall.controls": "Blockfall (while holding a Remote)",
+  "key.blockfall.left": "Move left",
+  "key.blockfall.right": "Move right",
+  "key.blockfall.soft_drop": "Soft drop",
+  "key.blockfall.rotate": "Rotate clockwise",
+  "key.blockfall.rotate_back": "Rotate counterclockwise",
+  "key.blockfall.hard_drop": "Hard drop"
 }

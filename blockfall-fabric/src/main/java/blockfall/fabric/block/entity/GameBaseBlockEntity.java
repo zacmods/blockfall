@@ -15,13 +15,16 @@ import blockfall.fabric.block.GameBaseBlock;
 import blockfall.fabric.block.ModBlocks;
 import blockfall.fabric.game.BoardGeometry;
 import blockfall.fabric.game.LoadedBases;
+import blockfall.fabric.network.RemoteControl;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -46,6 +49,7 @@ public class GameBaseBlockEntity extends BlockEntity {
 	/** How far away players can be to get messages from this board, and to control it by command. */
 	public static final int RANGE = 64;
 	private static final int FRAME_CHECK_INTERVAL = 20;
+	private static final int CONTROLLER_CHECK_INTERVAL = 10;
 
 	@Nullable
 	private BlockfallGame game;
@@ -54,6 +58,10 @@ public class GameBaseBlockEntity extends BlockEntity {
 	private boolean firstTick = true;
 	private boolean releaseSoftDropAfterTick;
 	private int frameCheckTimer;
+	/** The last player who sent Remote input, while their keys might still be held. */
+	@Nullable
+	private UUID controller;
+	private int controllerCheckTimer;
 
 	public GameBaseBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlockEntities.GAME_BASE, pos, state);
@@ -80,6 +88,7 @@ public class GameBaseBlockEntity extends BlockEntity {
 			return;
 		}
 
+		checkController(level);
 		game.tick();
 		if (releaseSoftDropAfterTick) {
 			game.release(Input.SOFT_DROP);
@@ -161,6 +170,7 @@ public class GameBaseBlockEntity extends BlockEntity {
 		game = BlockfallGame.create(difficulty, level.getRandom().nextLong());
 		game.start();
 		releaseSoftDropAfterTick = false;
+		controller = null;
 		return null;
 	}
 
@@ -173,6 +183,38 @@ public class GameBaseBlockEntity extends BlockEntity {
 	public void setPaused(boolean paused) {
 		if (game != null) {
 			game.setPaused(paused);
+		}
+	}
+
+	/**
+	 * A control from a Remote going down or up. Already checked by {@link RemoteControl}: the player
+	 * holds a Remote linked to this base and is in range.
+	 */
+	public void remoteInput(ServerPlayer player, Input input, boolean pressed) {
+		if (game == null) {
+			return;
+		}
+		controller = player.getUUID();
+		if (!pressed) {
+			game.release(input);
+		} else if (!game.isPaused()) {
+			game.press(input);
+		}
+	}
+
+	/**
+	 * If the player driving the board put the Remote away, walked out of range or left, let go of
+	 * every held key so the shape doesn't keep sliding.
+	 */
+	private void checkController(ServerLevel level) {
+		if (controller == null || --controllerCheckTimer > 0) {
+			return;
+		}
+		controllerCheckTimer = CONTROLLER_CHECK_INTERVAL;
+		Player player = level.getPlayerByUUID(controller);
+		if (!(player instanceof ServerPlayer serverPlayer) || !RemoteControl.controls(serverPlayer, this)) {
+			game.releaseAll();
+			controller = null;
 		}
 	}
 

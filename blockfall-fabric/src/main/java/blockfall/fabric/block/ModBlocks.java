@@ -5,8 +5,10 @@ import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.references.BlockItemId;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -14,7 +16,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
-/** Blockfall's blocks. Stage 1 has only the Game Base. */
+/** Blockfall's blocks. */
 public final class ModBlocks {
 	public static final BlockItemId GAME_BASE_ID = blockItemId("game_base");
 
@@ -23,6 +25,20 @@ public final class ModBlocks {
 			GAME_BASE_ID,
 			GameBaseBlock::new,
 			BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
+	);
+
+	/** Squares of the board. Block only: no item, no loot table, bedrock-tough. */
+	public static final BoardCellBlock BOARD_CELL = (BoardCellBlock) registerBlockOnly(
+			"board_cell",
+			BoardCellBlock::new,
+			BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK)
+	);
+
+	/** The board's frame. Block only: no item, no loot table, bedrock-tough. */
+	public static final Block FRAME = registerBlockOnly(
+			"frame",
+			Block::new,
+			BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK)
 	);
 
 	private ModBlocks() {
@@ -48,5 +64,12 @@ public final class ModBlocks {
 		Registry.register(BuiltInRegistries.ITEM, id.item(), item);
 
 		return block;
+	}
+
+	private static Block registerBlockOnly(String name, Function<BlockBehaviour.Properties, Block> factory,
+			BlockBehaviour.Properties properties) {
+		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Blockfall.id(name));
+		Block block = factory.apply(properties.setId(key));
+		return Registry.register(BuiltInRegistries.BLOCK, key, block);
 	}
 }

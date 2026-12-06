@@ -4,6 +4,8 @@ import blockfall.fabric.block.ModBlocks;
 import blockfall.fabric.block.entity.ModBlockEntities;
 import blockfall.fabric.command.BlockfallCommands;
 import blockfall.fabric.game.LoadedBases;
+import blockfall.fabric.item.ModItems;
+import blockfall.fabric.network.RemoteControl;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.resources.Identifier;
@@ -18,7 +20,9 @@ public class Blockfall implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		ModBlocks.initialize();
+		ModItems.initialize();
 		ModBlockEntities.initialize();
+		RemoteControl.initialize();
 		BlockfallCommands.register();
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LoadedBases.clear());
 		LOGGER.info("Blockfall loaded");

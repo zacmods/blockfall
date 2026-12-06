@@ -9,7 +9,7 @@ Target: Minecraft Java Edition 26.3, Fabric Loader 0.20.1, Fabric API 0.169.0+26
 | Module | Stage | What it is |
 | --- | --- | --- |
 | `blockfall-core` | 2 (done) | The whole game with no Minecraft code: board, shapes, turning, falling, line clears, score, levels, rubble and game over. Follows "Game rules" in the design notes. |
-| `blockfall-fabric` | 1 (done), 3 (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, controlled by `/blockfall` commands for now. Packs `blockfall-core` inside its jar. |
+| `blockfall-fabric` | 1 and 3 (done), 4 (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (or `/blockfall` commands). Packs `blockfall-core` inside its jar. |
 
 ## Building
 
@@ -25,9 +25,26 @@ The mod jar ends up in `blockfall-fabric/build/libs/blockfall-0.1.0.jar`. To pla
 
 In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the project SDK to Java 25.
 
-## Test commands (until the Remote in stage 4)
+## Playing with the Remote
 
-Each command acts on the Game Base nearest you, within 64 blocks.
+1. Get a **Game Base** and a **Remote** from the Tools & Utilities creative tab.
+2. Place the Game Base. Right-click it with the Remote to link them; the Remote starts to glint.
+3. Right-click the base with the Remote again to start a Normal game.
+4. Step back to see the board. While you hold the Remote:
+
+| Control | Default |
+| --- | --- |
+| Move left / right (hold to repeat) | Left / Right arrow |
+| Soft drop (hold) | Down arrow |
+| Rotate clockwise | Up arrow or left click |
+| Rotate counterclockwise | Unbound |
+| Hard drop | Right click (or its own key, unbound) |
+
+WASD, jumping and the mouse still work, so you can walk around while playing. Rebind the keys in Options > Controls > Key Binds, under "Blockfall (while holding a Remote)". The Remote works up to 64 blocks from its base.
+
+## Test commands
+
+Still available alongside the Remote. Each acts on the Game Base nearest you, within 64 blocks.
 
 | Command | What it does |
 | --- | --- |
@@ -35,25 +52,22 @@ Each command acts on the Game Base nearest you, within 64 blocks.
 | `/blockfall stop` | End the game; the cells disappear, the frame stays |
 | `/blockfall pause`, `/blockfall resume` | Freeze and unfreeze the game |
 | `/blockfall status` | Score, lines and level |
-| `/blockfall left`, `right`, `down` | Move the shape one step |
-| `/blockfall rotate`, `rotateback` | Turn clockwise or counterclockwise |
-| `/blockfall drop` | Hard drop |
+| `/blockfall left`, `right`, `down`, `rotate`, `rotateback`, `drop` | One move each; ignored while paused |
 
-Typing is slow, so start on Easy (one row per second) and use the Up arrow in chat to repeat a command. Moves typed while paused are ignored.
+## Stage 4 in-game check
 
-## Stage 3 in-game check
+1. The Remote is in the Tools & Utilities tab and looks like a small controller.
+2. Right-click a Game Base with it: "Remote linked", the Remote glints, and its tooltip shows the base's position.
+3. Right-click the base again: a Normal game starts.
+4. Holding the Remote: tap Left/Right to move one column; hold to slide after a short wait. Down speeds the fall. Up and left click rotate. Right click (aimed anywhere except the base) hard-drops.
+5. While holding the Remote, left click doesn't break blocks or hit mobs, and right click doesn't open doors or chests.
+6. Hold Left, then switch to another hotbar slot while still holding it: the shape stops sliding. Arrow keys now do nothing in the game.
+7. Walk more than 64 blocks away and press a key: "Too far from the board". Come back and it works again.
+8. Use an unlinked Remote: "This Remote isn't linked".
+9. Link a second Remote to a second base: each controls only its own board.
+10. Check Options > Controls > Key Binds: the six Blockfall keys are there and can be rebound.
 
-1. Place a Game Base on open flat ground and stand in front of it. Right-click it. A frame (bottom row and two sides, open top) appears one block beyond the base, across your view, and a game starts on Normal.
-2. Shapes appear at the top and fall, drawn as blocks: bricks, prismarine, oak, purpur, lapis, honeycomb and quartz.
-3. `/blockfall left`, `right`, `rotate` and `drop` move the shape. Fill a row and it flashes (sea lantern) for half a second, then disappears and the rows above fall.
-4. Let the stack reach the top. Chat shows "game over" with the score, and every cell disappears.
-5. Try to break a cell or the frame in Survival: nothing happens. In Creative, a broken cell comes back at once, the frame within a second, and nothing drops.
-6. Place a block inside the playfield during a game. It breaks and drops as an item.
-7. Put a block somewhere the board would go, break the base, place it again and right-click. It refuses and says where the obstacle is.
-8. Break the Game Base. The frame and all cells disappear, leaving air.
-9. Start a game, save and quit, and reload. The leftover board is removed (saving a game comes in stage 7).
-
-Known for now: standing inside the playfield when a shape lands there can suffocate you (handled in stage 7).
+Known for now: games aren't saved over a reload, and standing inside the playfield when a shape lands there can suffocate you. Both are handled in stage 7.
 
 ## How the mod will use it
 
@@ -112,6 +126,10 @@ for (GameEvent e : game.drainEvents()) {
 | `game/BoardGeometry` | Maps board squares to world positions from the base and its facing |
 | `game/LoadedBases` | Finds the Game Base nearest a player, for commands |
 | `command/BlockfallCommands` | The `/blockfall` test commands |
-| `client/BlockfallClient` | Client entrypoint, empty until the Remote's keybinds in stage 4 |
+| `item/ModItems`, `item/RemoteLink` | The Remote item, and the link (dimension + position) it stores, with its tooltip |
+| `network/RemoteInputPayload` | The key down/up packet from client to server |
+| `network/RemoteControl` | Server side of the Remote: checks every key report; blocks breaking and using while holding it |
+| `client/RemoteKeys` | Client side: the six key mappings, left/right click capture, sends key down/up |
+| `client/BlockfallClient` | Client entrypoint: sets up the Remote's keys |
 | `resources/assets/blockfall/...` | Block states, model, item definition, textures, English text, icon |
 | `resources/data/...` | Loot table (drops itself) and the pickaxe tag |

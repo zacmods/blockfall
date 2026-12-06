@@ -8,12 +8,12 @@ import blockfall.core.GameEvent;
 import blockfall.core.GameRules;
 import blockfall.core.GameSettings;
 import blockfall.core.Input;
-import blockfall.core.Pos;
 import blockfall.fabric.block.BoardCellBlock;
 import blockfall.fabric.block.CellMaterial;
 import blockfall.fabric.block.GameBaseBlock;
 import blockfall.fabric.block.ModBlocks;
 import blockfall.fabric.game.BoardGeometry;
+import blockfall.fabric.game.BoardVisuals;
 import blockfall.fabric.game.LoadedBases;
 import blockfall.fabric.network.RemoteControl;
 import java.util.HashSet;
@@ -50,6 +50,8 @@ public class GameBaseBlockEntity extends BlockEntity {
 	public static final int RANGE = 64;
 	private static final int FRAME_CHECK_INTERVAL = 20;
 	private static final int CONTROLLER_CHECK_INTERVAL = 10;
+	private static final int STRAY_SWEEP_INTERVAL = 100;
+	private static final int CRUMBLE_INTERVAL = 2;
 
 	@Nullable
 	private BlockfallGame game;
@@ -62,9 +64,16 @@ public class GameBaseBlockEntity extends BlockEntity {
 	@Nullable
 	private UUID controller;
 	private int controllerCheckTimer;
+	private final BoardVisuals visuals;
+	private int straySweepTimer;
+	/** After a game ends, the final stack, removed a row at a time from the top. */
+	@Nullable
+	private Board crumbleBoard;
+	private int crumbleTimer;
 
 	public GameBaseBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlockEntities.GAME_BASE, pos, state);
+		this.visuals = new BoardVisuals(pos);
 	}
 
 	// ------------------------------------------------------------------ ticking
@@ -84,7 +93,17 @@ public class GameBaseBlockEntity extends BlockEntity {
 				tearDown(level);
 			}
 		}
+		if (--straySweepTimer <= 0) {
+			// Display entities saved with the chunk before a reload; they load a little after the base.
+			straySweepTimer = STRAY_SWEEP_INTERVAL;
+			visuals.sweepStrays(level);
+		}
 		if (game == null) {
+			if (builtHeight > 0) {
+				tickCrumble(level);
+				drawPlayfield(level);
+				visuals.update(level, geometry(builtHeight), null);
+			}
 			return;
 		}
 
@@ -95,21 +114,49 @@ public class GameBaseBlockEntity extends BlockEntity {
 			releaseSoftDropAfterTick = false;
 		}
 
+		BoardGeometry geometry = geometry(builtHeight);
 		boolean over = false;
 		for (GameEvent event : game.drainEvents()) {
+			visuals.onEvent(level, geometry, game, event);
 			over |= handleEvent(level, event);
 		}
 
+		if (over) {
+			crumbleBoard = game.board();
+			crumbleTimer = 0;
+			game = null;
+		}
+
 		drawPlayfield(level);
+		visuals.update(level, geometry, game);
 		if (--frameCheckTimer <= 0) {
 			frameCheckTimer = FRAME_CHECK_INTERVAL;
 			drawFrame(level);
 		}
+	}
 
-		if (over) {
-			game = null;
-			drawPlayfield(level); // clears every cell
+	/** Game-over effect: the stack breaks away from the top, one row every couple of ticks. */
+	private void tickCrumble(ServerLevel level) {
+		if (crumbleBoard == null || --crumbleTimer > 0) {
+			return;
 		}
+		crumbleTimer = CRUMBLE_INTERVAL;
+		BoardGeometry geometry = geometry(builtHeight);
+		for (int y = crumbleBoard.totalHeight() - 1; y >= 0; y--) {
+			if (crumbleBoard.isRowEmpty(y)) {
+				continue;
+			}
+			for (int x = 0; x < crumbleBoard.width(); x++) {
+				Cell cell = crumbleBoard.get(x, y);
+				if (!cell.isEmpty()) {
+					visuals.crumble(level, geometry.cell(x, y), cell);
+					crumbleBoard.set(x, y, Cell.EMPTY);
+				}
+			}
+			visuals.crumbleSound(level, geometry.cell(geometry.width() / 2, y));
+			return;
+		}
+		crumbleBoard = null;
 	}
 
 	/** Returns true if the game ended. */
@@ -178,6 +225,7 @@ public class GameBaseBlockEntity extends BlockEntity {
 			frameCheckTimer = 0;
 			drawFrame(level);
 		}
+		crumbleBoard = null;
 		game = BlockfallGame.create(difficulty, level.getRandom().nextLong());
 		game.start();
 		releaseSoftDropAfterTick = false;
@@ -289,14 +337,11 @@ public class GameBaseBlockEntity extends BlockEntity {
 			return;
 		}
 		BoardGeometry geometry = geometry(builtHeight);
-		Board board = game != null ? game.board() : null;
+		// The falling shape is drawn by display entities (BoardVisuals), not blocks.
+		Board board = game != null ? game.board() : crumbleBoard;
 
-		Set<Pos> pieceCells = new HashSet<>();
-		Cell pieceCell = Cell.EMPTY;
 		Set<Integer> flashing = new HashSet<>();
 		if (game != null) {
-			game.currentPiece().ifPresent(p -> pieceCells.addAll(p.cells()));
-			pieceCell = game.currentPiece().map(p -> p.shape().cell()).orElse(Cell.EMPTY);
 			for (int row : game.clearingRows()) {
 				flashing.add(row);
 			}
@@ -310,8 +355,6 @@ public class GameBaseBlockEntity extends BlockEntity {
 					wanted = ModBlocks.BOARD_CELL.withMaterial(CellMaterial.SEA_LANTERN);
 				} else if (!cell.isEmpty()) {
 					wanted = ModBlocks.BOARD_CELL.withMaterial(CellMaterial.builderTheme(cell));
-				} else if (pieceCells.contains(new Pos(x, y))) {
-					wanted = ModBlocks.BOARD_CELL.withMaterial(CellMaterial.builderTheme(pieceCell));
 				} else {
 					wanted = Blocks.AIR.defaultBlockState();
 				}
@@ -344,6 +387,9 @@ public class GameBaseBlockEntity extends BlockEntity {
 		}
 		builtHeight = 0;
 		game = null;
+		crumbleBoard = null;
+		visuals.removeAll();
+		visuals.sweepStrays(level);
 		setChanged();
 	}
 
@@ -378,9 +424,20 @@ public class GameBaseBlockEntity extends BlockEntity {
 		super.preRemoveSideEffects(pos, state);
 	}
 
+	/** Turns the optional landing marker on or off (a setup-menu option from stage 6). */
+	public void setLandingMarker(boolean on) {
+		visuals.setMarkerEnabled(on);
+	}
+
+	public boolean hasLandingMarker() {
+		return visuals.isMarkerEnabled();
+	}
+
 	@Override
 	public void setRemoved() {
 		LoadedBases.remove(this);
+		// Unloading or removed: take the display entities with us rather than leave them saved in the world.
+		visuals.removeAll();
 		super.setRemoved();
 	}
 

@@ -2,27 +2,40 @@ package blockfall.fabric.block;
 
 import blockfall.core.Cell;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * What a Board Cell looks like. Each value borrows a vanilla block's model, so a cell looks like
  * that block but is still a Board Cell: it drops nothing and only the game can place or remove it.
  */
 public enum CellMaterial implements StringRepresentable {
-	BRICKS("bricks"),
-	PRISMARINE_BRICKS("prismarine_bricks"),
-	OAK_PLANKS("oak_planks"),
-	PURPUR_BLOCK("purpur_block"),
-	LAPIS_BLOCK("lapis_block"),
-	HONEYCOMB_BLOCK("honeycomb_block"),
-	QUARTZ_BLOCK("quartz_block"),
-	COBBLED_DEEPSLATE("cobbled_deepslate"),
+	BRICKS("bricks", Blocks.BRICKS),
+	PRISMARINE_BRICKS("prismarine_bricks", Blocks.PRISMARINE_BRICKS),
+	OAK_PLANKS("oak_planks", Blocks.OAK_PLANKS),
+	PURPUR_BLOCK("purpur_block", Blocks.PURPUR_BLOCK),
+	LAPIS_BLOCK("lapis_block", Blocks.LAPIS_BLOCK),
+	HONEYCOMB_BLOCK("honeycomb_block", Blocks.HONEYCOMB_BLOCK),
+	QUARTZ_BLOCK("quartz_block", Blocks.QUARTZ_BLOCK),
+	COBBLED_DEEPSLATE("cobbled_deepslate", Blocks.COBBLED_DEEPSLATE),
 	/** Rows being cleared flash with this for a moment. */
-	SEA_LANTERN("sea_lantern");
+	SEA_LANTERN("sea_lantern", Blocks.SEA_LANTERN);
 
 	private final String name;
+	private final Block look;
 
-	CellMaterial(String name) {
+	CellMaterial(String name, Block look) {
 		this.name = name;
+		this.look = look;
+	}
+
+	/**
+	 * The vanilla block this material looks like. Used for the falling shape's display entities and
+	 * for break particles, which then look right even to players without the mod's textures.
+	 */
+	public BlockState vanillaLook() {
+		return look.defaultBlockState();
 	}
 
 	@Override

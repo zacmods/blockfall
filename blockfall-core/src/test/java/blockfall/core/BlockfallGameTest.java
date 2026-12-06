@@ -111,6 +111,17 @@ class BlockfallGameTest {
     }
 
     @Test
+    void spawnPositionMatchesWhereShapesEnter() {
+        for (Shape shape : Shape.values()) {
+            BlockfallGame g = game(shape);
+            ActivePiece expected = g.spawnPosition(shape);
+            g.start();
+            untilFalling(g);
+            assertEquals(expected, g.currentPiece().orElseThrow(), shape.name());
+        }
+    }
+
+    @Test
     void nextShapeIsShownWhenAShapeEnters() {
         BlockfallGame g = game(Shape.T, Shape.S, Shape.Z);
         g.start();

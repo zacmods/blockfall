@@ -40,7 +40,8 @@ import org.jetbrains.annotations.Nullable;
  * {@code FACING.getClockWise()}, the player's right.
  *
  * <p>Right-click with a Remote: links it to this base; once linked, starts a game or shows the score.
- * Right-click with anything else: starts a Normal game if none is running, otherwise shows the score.
+ * Right-click with an empty hand: starts a Normal game if none is running, otherwise shows the score.
+ * Sneak + right-click (empty hand or Remote): stops the game; again, puts the board away.
  * The setup menu replaces starting this way in stage 6.
  */
 public class GameBaseBlock extends BaseEntityBlock {
@@ -106,9 +107,29 @@ public class GameBaseBlock extends BaseEntityBlock {
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
 			BlockHitResult hit) {
 		if (level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof GameBaseBlockEntity base) {
-			startOrShowScore(serverLevel, base, player);
+			if (player.isSecondaryUseActive()) {
+				stopOrPutAway(serverLevel, base, player);
+			} else {
+				startOrShowScore(serverLevel, base, player);
+			}
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/**
+	 * Sneak + right-click (empty hand, or with a Remote via {@code RemoteItem}): stops a running game;
+	 * with no game running, takes the frame down too.
+	 */
+	public static void stopOrPutAway(ServerLevel level, GameBaseBlockEntity base, Player player) {
+		if (base.isRunning()) {
+			base.stop();
+			player.sendOverlayMessage(Component.literal("Game stopped. Sneak and right-click again to put the board away."));
+		} else if (base.hasBoard()) {
+			base.putAway(level);
+			player.sendOverlayMessage(Component.literal("Board put away."));
+		} else {
+			player.sendOverlayMessage(Component.literal("No game or board to put away."));
+		}
 	}
 
 	private static void startOrShowScore(ServerLevel level, GameBaseBlockEntity base, Player player) {

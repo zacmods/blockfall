@@ -1,6 +1,7 @@
 package blockfall.fabric.item;
 
 import blockfall.fabric.Blockfall;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
@@ -24,10 +25,10 @@ public final class ModItems {
 
 	/**
 	 * Controls a Game Base from a distance. Right-click a Game Base to link it; while held, the
-	 * Blockfall keys, left click and right click drive that board. The work happens in
-	 * {@code RemoteControl} (server) and {@code RemoteKeys} (client), so this is a plain item.
+	 * Blockfall keys, left click and right click drive that board. Most of the work happens in
+	 * {@code RemoteControl} (server) and {@code RemoteKeys} (client).
 	 */
-	public static final Item REMOTE = register("remote", new Item.Properties().stacksTo(1));
+	public static final Item REMOTE = register("remote", RemoteItem::new, new Item.Properties().stacksTo(1));
 
 	private ModItems() {
 	}
@@ -37,9 +38,9 @@ public final class ModItems {
 				.register(tab -> tab.accept(REMOTE));
 	}
 
-	private static Item register(String name, Item.Properties properties) {
+	private static Item register(String name, Function<Item.Properties, Item> factory, Item.Properties properties) {
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Blockfall.id(name));
-		Item item = new Item(properties.setId(key));
+		Item item = factory.apply(properties.setId(key));
 		return Registry.register(BuiltInRegistries.ITEM, key, item);
 	}
 }

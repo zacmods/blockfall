@@ -123,7 +123,8 @@ public class GameBaseBlockEntity extends BlockEntity {
 			}
 			case GameEvent.LevelUp up -> overlayNearby(level, Component.literal("Level " + up.level()));
 			case GameEvent.GameOver over -> {
-				messageNearby(level, Component.literal("Blockfall game over: score " + over.score()
+				String what = over.reason() == GameEvent.Reason.STOPPED ? "game stopped" : "game over";
+				messageNearby(level, Component.literal("Blockfall " + what + ": score " + over.score()
 						+ ", " + over.lines() + " lines, level " + over.level() + "."));
 				return true;
 			}
@@ -134,6 +135,16 @@ public class GameBaseBlockEntity extends BlockEntity {
 	}
 
 	// ------------------------------------------------------------------ controls
+
+	/** True while a frame is standing, with or without a game on it. */
+	public boolean hasBoard() {
+		return builtHeight > 0;
+	}
+
+	/** Removes the frame and any cells, leaving just the base. */
+	public void putAway(ServerLevel level) {
+		tearDown(level);
+	}
 
 	public boolean isRunning() {
 		return game != null && !game.isOver();

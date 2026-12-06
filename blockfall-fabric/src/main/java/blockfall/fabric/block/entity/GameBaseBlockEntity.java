@@ -1,0 +1,345 @@
+package blockfall.fabric.block.entity;
+
+import blockfall.core.BlockfallGame;
+import blockfall.core.Board;
+import blockfall.core.Cell;
+import blockfall.core.Difficulty;
+import blockfall.core.GameEvent;
+import blockfall.core.GameRules;
+import blockfall.core.GameSettings;
+import blockfall.core.Input;
+import blockfall.core.Pos;
+import blockfall.fabric.block.BoardCellBlock;
+import blockfall.fabric.block.CellMaterial;
+import blockfall.fabric.block.GameBaseBlock;
+import blockfall.fabric.block.ModBlocks;
+import blockfall.fabric.game.BoardGeometry;
+import blockfall.fabric.game.LoadedBases;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Runs one game of Blockfall and keeps the world in step with it.
+ *
+ * <p>The game's own grid is always the truth. Every tick, each board square in the world is set to
+ * what the grid says, so a cell that went missing is put back and a stray block in the playfield is
+ * broken (and drops as an item). Stage 3 draws the falling shape with Board Cell blocks too; stage 5
+ * swaps that for smooth display entities.
+ *
+ * <p>Saving a game in progress comes in stage 7. Until then only the board's size is saved, so that
+ * after a reload the leftover frame and cells are removed instead of being stuck in the world.
+ */
+public class GameBaseBlockEntity extends BlockEntity {
+	/** How far away players can be to get messages from this board, and to control it by command. */
+	public static final int RANGE = 64;
+	private static final int FRAME_CHECK_INTERVAL = 20;
+
+	@Nullable
+	private BlockfallGame game;
+	/** Visible height of the built board, or 0 if nothing is built. Saved. */
+	private int builtHeight;
+	private boolean firstTick = true;
+	private boolean releaseSoftDropAfterTick;
+	private int frameCheckTimer;
+
+	public GameBaseBlockEntity(BlockPos pos, BlockState state) {
+		super(ModBlockEntities.GAME_BASE, pos, state);
+	}
+
+	// ------------------------------------------------------------------ ticking
+
+	public static void serverTick(Level level, BlockPos pos, BlockState state, GameBaseBlockEntity base) {
+		if (level instanceof ServerLevel serverLevel) {
+			base.tickServer(serverLevel);
+		}
+	}
+
+	private void tickServer(ServerLevel level) {
+		if (firstTick) {
+			firstTick = false;
+			LoadedBases.add(this);
+			if (game == null && builtHeight > 0) {
+				// Loaded from disk with a board but no game (games aren't saved until stage 7).
+				tearDown(level);
+			}
+		}
+		if (game == null) {
+			return;
+		}
+
+		game.tick();
+		if (releaseSoftDropAfterTick) {
+			game.release(Input.SOFT_DROP);
+			releaseSoftDropAfterTick = false;
+		}
+
+		boolean over = false;
+		for (GameEvent event : game.drainEvents()) {
+			over |= handleEvent(level, event);
+		}
+
+		drawPlayfield(level);
+		if (--frameCheckTimer <= 0) {
+			frameCheckTimer = FRAME_CHECK_INTERVAL;
+			drawFrame(level);
+		}
+
+		if (over) {
+			game = null;
+			drawPlayfield(level); // clears every cell
+		}
+	}
+
+	/** Returns true if the game ended. */
+	private boolean handleEvent(ServerLevel level, GameEvent event) {
+		switch (event) {
+			case GameEvent.LinesCleared cleared -> {
+				String text = cleared.isQuad()
+						? "Quad! +" + cleared.points()
+						: cleared.count() + (cleared.count() == 1 ? " line" : " lines") + " +" + cleared.points();
+				overlayNearby(level, Component.literal(text));
+			}
+			case GameEvent.LevelUp up -> overlayNearby(level, Component.literal("Level " + up.level()));
+			case GameEvent.GameOver over -> {
+				messageNearby(level, Component.literal("Blockfall game over: score " + over.score()
+						+ ", " + over.lines() + " lines, level " + over.level() + "."));
+				return true;
+			}
+			default -> {
+			}
+		}
+		return false;
+	}
+
+	// ------------------------------------------------------------------ controls
+
+	public boolean isRunning() {
+		return game != null && !game.isOver();
+	}
+
+	@Nullable
+	public BlockfallGame game() {
+		return game;
+	}
+
+	/**
+	 * Builds the board if needed and starts a new game. Returns a message for the player: why it
+	 * couldn't start, or null if it started.
+	 */
+	@Nullable
+	public Component start(ServerLevel level, Difficulty difficulty) {
+		if (isRunning()) {
+			return Component.literal("A game is already running on this board. Use /blockfall stop first.");
+		}
+		if (builtHeight != difficulty.height()) {
+			if (builtHeight > 0) {
+				tearDown(level);
+			}
+			BoardGeometry geometry = geometry(difficulty.height());
+			Component problem = checkClear(level, geometry);
+			if (problem != null) {
+				return problem;
+			}
+			builtHeight = difficulty.height();
+			setChanged();
+			frameCheckTimer = 0;
+			drawFrame(level);
+		}
+		game = BlockfallGame.create(difficulty, level.getRandom().nextLong());
+		game.start();
+		releaseSoftDropAfterTick = false;
+		return null;
+	}
+
+	public void stop() {
+		if (game != null) {
+			game.stop();
+		}
+	}
+
+	public void setPaused(boolean paused) {
+		if (game != null) {
+			game.setPaused(paused);
+		}
+	}
+
+	/** A single tap of a control, as the chat commands send it. */
+	public void tap(Input input) {
+		if (game == null) {
+			return;
+		}
+		if (input == Input.SOFT_DROP) {
+			// Hold soft drop for one tick, so the shape moves down one row.
+			game.press(Input.SOFT_DROP);
+			releaseSoftDropAfterTick = true;
+		} else {
+			game.press(input);
+			game.release(input);
+		}
+	}
+
+	// ------------------------------------------------------------------ the world
+
+	private BoardGeometry geometry(int visibleHeight) {
+		return new BoardGeometry(worldPosition, getBlockState().getValue(GameBaseBlock.FACING),
+				GameSettings.WIDTH, visibleHeight, GameRules.DEFAULT.hiddenRows());
+	}
+
+	/** The board never overwrites the player's blocks: everything it needs must be air first. */
+	@Nullable
+	private static Component checkClear(ServerLevel level, BoardGeometry geometry) {
+		for (BlockPos p : geometry.footprint()) {
+			if (level.isOutsideBuildHeight(p)) {
+				return Component.literal("The board doesn't fit under the height limit here.");
+			}
+			if (!level.getBlockState(p).isAir()) {
+				return Component.literal("Something is in the way at " + p.getX() + ", " + p.getY() + ", " + p.getZ()
+						+ ". The board needs a clear space " + (geometry.width() + 2) + " wide and "
+						+ (geometry.totalHeight() + 1) + " tall behind the base.");
+			}
+		}
+		return null;
+	}
+
+	private void drawFrame(ServerLevel level) {
+		if (builtHeight == 0) {
+			return;
+		}
+		BlockState frame = ModBlocks.FRAME.defaultBlockState();
+		for (BlockPos p : geometry(builtHeight).frame()) {
+			BlockState current = level.getBlockState(p);
+			if (!current.is(ModBlocks.FRAME)) {
+				if (!current.isAir()) {
+					level.destroyBlock(p, true);
+				}
+				level.setBlock(p, frame, Block.UPDATE_ALL);
+			}
+		}
+	}
+
+	/** Sets every board square in the world to what the game's grid says. */
+	private void drawPlayfield(ServerLevel level) {
+		if (builtHeight == 0) {
+			return;
+		}
+		BoardGeometry geometry = geometry(builtHeight);
+		Board board = game != null ? game.board() : null;
+
+		Set<Pos> pieceCells = new HashSet<>();
+		Cell pieceCell = Cell.EMPTY;
+		Set<Integer> flashing = new HashSet<>();
+		if (game != null) {
+			game.currentPiece().ifPresent(p -> pieceCells.addAll(p.cells()));
+			pieceCell = game.currentPiece().map(p -> p.shape().cell()).orElse(Cell.EMPTY);
+			for (int row : game.clearingRows()) {
+				flashing.add(row);
+			}
+		}
+
+		for (int y = 0; y < geometry.totalHeight(); y++) {
+			for (int x = 0; x < geometry.width(); x++) {
+				BlockState wanted;
+				Cell cell = board == null ? Cell.EMPTY : board.get(x, y);
+				if (board != null && flashing.contains(y)) {
+					wanted = ModBlocks.BOARD_CELL.withMaterial(CellMaterial.SEA_LANTERN);
+				} else if (!cell.isEmpty()) {
+					wanted = ModBlocks.BOARD_CELL.withMaterial(CellMaterial.builderTheme(cell));
+				} else if (pieceCells.contains(new Pos(x, y))) {
+					wanted = ModBlocks.BOARD_CELL.withMaterial(CellMaterial.builderTheme(pieceCell));
+				} else {
+					wanted = Blocks.AIR.defaultBlockState();
+				}
+				setSquare(level, geometry.cell(x, y), wanted);
+			}
+		}
+	}
+
+	private static void setSquare(ServerLevel level, BlockPos p, BlockState wanted) {
+		BlockState current = level.getBlockState(p);
+		if (current == wanted) {
+			return;
+		}
+		if (!current.isAir() && !current.is(ModBlocks.BOARD_CELL)) {
+			// Something else got into the playfield. Break it so it drops, rather than deleting it.
+			level.destroyBlock(p, true);
+		}
+		level.setBlock(p, wanted, Block.UPDATE_ALL);
+	}
+
+	/** Removes the frame and every cell, leaving air, and forgets the board. */
+	private void tearDown(ServerLevel level) {
+		if (builtHeight > 0) {
+			for (BlockPos p : geometry(builtHeight).footprint()) {
+				BlockState current = level.getBlockState(p);
+				if (current.is(ModBlocks.BOARD_CELL) || current.is(ModBlocks.FRAME)) {
+					level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+				}
+			}
+		}
+		builtHeight = 0;
+		game = null;
+		setChanged();
+	}
+
+	// ------------------------------------------------------------------ messages
+
+	private List<ServerPlayer> playersNearby(ServerLevel level) {
+		return level.players().stream()
+				.filter(p -> p.blockPosition().distSqr(worldPosition) <= (double) RANGE * RANGE)
+				.toList();
+	}
+
+	private void overlayNearby(ServerLevel level, Component text) {
+		for (ServerPlayer p : playersNearby(level)) {
+			p.sendOverlayMessage(text);
+		}
+	}
+
+	private void messageNearby(ServerLevel level, Component text) {
+		for (ServerPlayer p : playersNearby(level)) {
+			p.sendSystemMessage(text);
+		}
+	}
+
+	// ------------------------------------------------------------------ lifecycle
+
+	/** Breaking the base takes the whole board with it. */
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		if (level instanceof ServerLevel serverLevel) {
+			tearDown(serverLevel);
+		}
+		super.preRemoveSideEffects(pos, state);
+	}
+
+	@Override
+	public void setRemoved() {
+		LoadedBases.remove(this);
+		super.setRemoved();
+	}
+
+	@Override
+	protected void saveAdditional(ValueOutput output) {
+		output.putInt("built_height", builtHeight);
+		super.saveAdditional(output);
+	}
+
+	@Override
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		builtHeight = input.getIntOr("built_height", 0);
+	}
+}

@@ -1,0 +1,31 @@
+{
+  "variants": {
+    "material=bricks": {
+      "model": "minecraft:block/bricks"
+    },
+    "material=prismarine_bricks": {
+      "model": "minecraft:block/prismarine_bricks"
+    },
+    "material=oak_planks": {
+      "model": "minecraft:block/oak_planks"
+    },
+    "material=purpur_block": {
+      "model": "minecraft:block/purpur_block"
+    },
+    "material=lapis_block": {
+      "model": "minecraft:block/lapis_block"
+    },
+    "material=honeycomb_block": {
+      "model": "minecraft:block/honeycomb_block"
+    },
+    "material=quartz_block": {
+      "model": "minecraft:block/quartz_block"
+    },
+    "material=cobbled_deepslate": {
+      "model": "minecraft:block/cobbled_deepslate"
+    },
+    "material=sea_lantern": {
+      "model": "minecraft:block/sea_lantern"
+    }
+  }
+}

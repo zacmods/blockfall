@@ -34,7 +34,10 @@ jobs:
       - name: API dump (only if .github/inspect.txt lists classes)
         if: always() && hashFiles('.github/inspect.txt') != ''
         run: |
-          jar=$(find ~/.gradle .gradle -name 'minecraft-*.jar' -size +5M 2>/dev/null | grep -v sources | xargs ls -S 2>/dev/null | head -1)
+          jar=""
+          for j in $(find ~/.gradle .gradle -name '*.jar' -size +5M 2>/dev/null | grep -i minecraft | grep -v sources); do
+            if unzip -l "$j" 2>/dev/null | grep -q 'net/minecraft/world/entity/Entity.class'; then jar="$j"; break; fi
+          done
           echo "jar: $jar" > api-dump.txt
           while read -r cls; do
             [ -z "$cls" ] && continue

@@ -76,12 +76,13 @@ The board is never a source of free blocks, in survival or creative. Locked shap
 
 Each new piece starts high in the sky and drops fast into the top of the board, then switches to normal timed falling. That drop is what sells the board as a giant event in the world.
 
-- **Falling piece:** drawn with block display entities (vanilla since 1.19.4), so it can glide smoothly between rows instead of jumping one block at a time.
+- **Falling piece:** drawn with block display entities (vanilla since 1.19.4), so it can glide smoothly between rows instead of jumping one block at a time. Each move glides over 3 ticks.
 - **Landing:** when a piece locks in place, its display entities are swapped for Board Cell blocks of the same material. The piece looks the same before and after it locks; there is no color change.
 - **Line clear:** a full row flashes, breaks with particles and a sound, and the rows above drop down.
 - **Next piece:** the next shape hangs high in the sky above the board, at the spot it will drop from. When the current piece locks, it drops in and a new one appears up there. There is no preview box beside the frame.
-- **Score, level and lines:** text displays above or beside the frame, readable from a distance. Four lines at once is called a **Quad**.
-- **Landing marker (optional, off by default):** faint particles at the corners of the cells where the piece will land. It is not a see-through copy of the piece.
+- **Score, level and lines:** a text display beside the frame on the player's right, 2.5× normal size and always turned to face the viewer. With no game running it shows the last result. Four lines at once is called a **Quad**.
+- **Sounds:** a thud when a shape locks (heavier for a hard drop), a chime for line clears that rises with the number of lines, a fanfare for a Quad, the level-up sound, and an anvil at game over.
+- **Landing marker (optional, off by default):** faint particles at the corners of the cells where the piece will land. It is not a see-through copy of the piece. *Until the setup menu, switch it with `/blockfall marker on|off`.*
 - **Game over:** the stack crumbles from the top down, cells breaking with particles and falling away, until the board is empty. The board is never filled in.
 - **Block themes:** each theme gives every shape a Minecraft material. No theme gives a shape its familiar color from other falling-block games (cyan I, yellow O, purple T and so on).
   - **Builder (default):** I bricks, O prismarine bricks, T oak planks, S purpur, Z lapis block, J honeycomb block, L quartz block, rubble cobbled deepslate.
@@ -166,6 +167,8 @@ The server owns the whole game. The player's computer only reads keys and sends 
 
 - **Keybinds:** registered with Fabric's keybinding API. Each frame, the client checks whether the Remote is in hand before treating a key as a game input. 26.3 replaced GLFW with SDL for input, so key and mouse codes must come from `InputConstants`, never hardcoded numbers.
 - **Packets:** a custom payload sent with Fabric's networking API carries the action (move left, rotate, hard drop). The server checks that the player is linked to that board and within range.
+- **Display entities:** their setters are private in 26.3, so the mod reaches them with mixin invokers. Every Blockfall display is tagged with its board's position, and the base removes any it doesn't own, so none are left behind after a reload or crash.
+- **Smoke test:** the GitHub build also starts a real dedicated server with the mod, places a Game Base, plays a short game, and checks the frame, cells, display entities, crumble and teardown.
 - **Timing:** Minecraft runs 20 ticks per second. Fall speed is set in ticks per row, shrinking as the level rises. Display entities have built-in movement smoothing, so the falling piece still looks fluid.
 - **Game logic:** kept in the `blockfall-core` module with no Minecraft code, so it can be unit-tested on its own. It is packed inside the mod jar, so players install one file.
 - **Saving:** the Game Base's block entity stores the grid, current piece, score, random-generator state and settings, so a game survives a world reload. The game pauses when its chunk unloads.
@@ -178,8 +181,8 @@ Build Blockfall in stages, each playable on its own, so every step can be tested
 1. **Project setup:** a Fabric mod project for the target Minecraft version that adds a placeholder Game Base block. *Done Dec 6, 2026: the `blockfall-fabric` module for 26.3, tested in game.*
 2. **Game logic on its own:** the board grid, the 7 shapes, rotation, collision, line clears, scoring, timing and rubble (see "Game rules"), written as plain Java and unit-tested outside Minecraft. *Done Dec 5, 2026: the `blockfall-core` module, 44 unit tests.*
 3. **Board in the world:** the Board Cell and Frame blocks, and the Game Base building the frame and placing and removing cells as the game runs. Test with simple chat commands for controls. *Done Dec 6, 2026, tested in game. The falling shape is drawn with Board Cell blocks until stage 5. Games aren't saved yet: after a reload the leftover board is removed.*
-4. **Remote and keybinds:** the Remote item, linking, dedicated keys, and client-to-server packets. *Built Dec 6, 2026, pending in-game test. Stage 3 done and tested Dec 6, 2026.*
-5. **Polish the look:** sky drop, smooth falling with display entities, line-clear effects, the next shape waiting in the sky, landing marker, game-over crumble, score display.
+4. **Remote and keybinds:** the Remote item, linking, dedicated keys, and client-to-server packets. *Done Dec 6, 2026, tested in game. Sneak + right-click to stop was added after testing.*
+5. **Polish the look:** sky drop, smooth falling with display entities, line-clear effects, the next shape waiting in the sky, landing marker, game-over crumble, score display. *Built Dec 6, 2026; passes the server smoke test, pending in-game test.*
 6. **Setup menu:** difficulty, frame style, block theme.
 7. **Saving and safety:** clear-space check, teardown, removing orphaned cells, and saving a game in progress across world reloads.
 8. **Extras:** high scores, versus mode, console block, survival recipes.

@@ -9,7 +9,7 @@ Target: Minecraft Java Edition 26.3, Fabric Loader 0.20.1, Fabric API 0.169.0+26
 | Module | Stage | What it is |
 | --- | --- | --- |
 | `blockfall-core` | 2 (done) | The whole game with no Minecraft code: board, shapes, turning, falling, line clears, score, levels, rubble and game over. Follows "Game rules" in the design notes. |
-| `blockfall-fabric` | 1 and 3 (done), 4 (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (or `/blockfall` commands). Packs `blockfall-core` inside its jar. |
+| `blockfall-fabric` | 1, 3 and 4 (done), 5 (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (or `/blockfall` commands). Packs `blockfall-core` inside its jar. |
 
 ## Building
 
@@ -54,21 +54,20 @@ Still available alongside the Remote. Each acts on the Game Base nearest you, wi
 | `/blockfall stop` | End the game; the cells disappear, the frame stays |
 | `/blockfall pause`, `/blockfall resume` | Freeze and unfreeze the game |
 | `/blockfall status` | Score, lines and level |
+| `/blockfall marker on\|off` | Show where the shape will land (until the setup menu) |
 | `/blockfall left`, `right`, `down`, `rotate`, `rotateback`, `drop` | One move each; ignored while paused |
 
-## Stage 4 in-game check
+## Stage 5 in-game check
 
-1. The Remote is in the Tools & Utilities tab and looks like a small controller.
-2. Right-click a Game Base with it: "Remote linked", the Remote glints, and its tooltip shows the base's position.
-3. Right-click the base again: a Normal game starts.
-4. Holding the Remote: tap Left/Right to move one column; hold to slide after a short wait. Down speeds the fall. Up and left click rotate. Right click (aimed anywhere except the base) hard-drops.
-5. While holding the Remote, left click doesn't break blocks or hit mobs, and right click doesn't open doors or chests.
-6. Hold Left, then switch to another hotbar slot while still holding it: the shape stops sliding. Arrow keys now do nothing in the game.
-7. Walk more than 64 blocks away and press a key: "Too far from the board". Come back and it works again.
-8. Use an unlinked Remote: "This Remote isn't linked".
-9. Link a second Remote to a second base: each controls only its own board.
-10. During a game, sneak and right-click the base (with the Remote, then try again with an empty hand): "Game stopped", the cells clear and chat shows the score. Sneak and right-click again: "Board put away", only the base remains. Right-click it to build the board and play again.
-11. Check Options > Controls > Key Binds: the six Blockfall keys are there and can be rebound.
+1. Start a game. The next shape appears high above the board with a puff, then drops in fast and becomes the falling shape. A new next shape appears up top.
+2. The falling shape glides down row by row instead of jumping, and glides when you move or rotate it.
+3. When it lands there's a thud (heavier for a hard drop), and it becomes solid blocks that look the same.
+4. Clear a line: the row sparkles and turns to sea lantern with a chime, then bursts apart and the rows above fall. Clear four at once for a Quad and a fanfare.
+5. The score, lines and level float beside the frame on your right and turn to face you as you walk around.
+6. Reach 10 lines: the level-up sound plays and the shapes fall faster.
+7. `/blockfall marker on`: small sparks mark where the shape will land. `/blockfall marker off` hides them.
+8. Let the stack reach the top (or sneak + right-click to stop): the stack crumbles away from the top, row by row, and the text shows your final result.
+9. Save and quit mid-game, then reload: no floating shapes or text are left behind (the board itself is removed until stage 7).
 
 Known for now: games aren't saved over a reload, and standing inside the playfield when a shape lands there can suffocate you. Both are handled in stage 7.
 
@@ -103,6 +102,10 @@ for (GameEvent e : game.drainEvents()) {
 - Call `setPaused(true)` when any of the board's chunks unloads, and `releaseAll()` when the player puts the Remote away or walks out of range.
 - `landingCells()` gives the cells for the optional landing marker; `nextShapes()` gives the shape waiting in the sky.
 
+## Continuous build
+
+Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and runs a smoke test on a real dedicated server: it places a Game Base, plays a short game and checks the world. The jar, build log and server log are saved to the `builds` branch. If `.github/inspect.txt` lists Minecraft classes, the build also saves their members to `api-dump.txt`, which is how the mod is written against the real 26.3 API.
+
 ## Files in blockfall-core
 
 | File | What it does |
@@ -129,6 +132,9 @@ for (GameEvent e : game.drainEvents()) {
 | `game/BoardGeometry` | Maps board squares to world positions from the base and its facing |
 | `game/LoadedBases` | Finds the Game Base nearest a player, for commands |
 | `command/BlockfallCommands` | The `/blockfall` test commands |
+| `game/BoardVisuals` | Falling and waiting shapes (display entities), sky drop, line-clear and crumble effects, sounds, score text, landing marker |
+| `mixin/*Accessor` | Reach Display entity setters that are private in 26.3 |
+| `SmokeTest` | Server smoke test, active only when BLOCKFALL_SMOKE_TEST is set (CI) |
 | `item/ModItems`, `item/RemoteLink` | The Remote item, and the link (dimension + position) it stores, with its tooltip |
 | `network/RemoteInputPayload` | The key down/up packet from client to server |
 | `network/RemoteControl` | Server side of the Remote: checks every key report; blocks breaking and using while holding it |

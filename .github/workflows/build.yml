@@ -31,6 +31,17 @@ jobs:
           chmod +x gradlew
           ./gradlew build --stacktrace 2>&1 | tee build-log.txt
 
+      - name: API dump (only if .github/inspect.txt lists classes)
+        if: always() && hashFiles('.github/inspect.txt') != ''
+        run: |
+          jar=$(find ~/.gradle .gradle -name 'minecraft-*.jar' -size +5M 2>/dev/null | grep -v sources | xargs ls -S 2>/dev/null | head -1)
+          echo "jar: $jar" > api-dump.txt
+          while read -r cls; do
+            [ -z "$cls" ] && continue
+            echo "=== $cls" >> api-dump.txt
+            javap -p -cp "$jar" "$cls" >> api-dump.txt 2>&1 || true
+          done < .github/inspect.txt
+
       - name: Upload jar
         if: always()
         uses: actions/upload-artifact@v4
@@ -49,6 +60,7 @@ jobs:
         run: |
           mkdir -p /tmp/out
           cp build-log.txt /tmp/out/ 2>/dev/null || true
+          cp api-dump.txt /tmp/out/ 2>/dev/null || true
           cp blockfall-fabric/build/libs/*.jar /tmp/out/ 2>/dev/null || true
           mkdir -p /tmp/out/test-results
           cp blockfall-core/build/test-results/test/*.xml /tmp/out/test-results/ 2>/dev/null || true

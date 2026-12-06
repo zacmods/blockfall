@@ -34,7 +34,7 @@ The Game Base is the one block the player places. Everything else (frame, board,
 
 - The board faces the direction the player was facing when placing the base.
 - The board stands one block beyond the base, across the player's view. Its bottom frame row is level with the base, and board column 5 is directly behind the base. It needs a clear space 12 wide and up to 27 tall (Easy), counting the frame and the 2 entry rows above it.
-- Right-clicking the base opens a setup menu: difficulty, frame style, block theme and Start. *Until stage 6, right-click starts a Normal game, or shows the score if one is running.*
+- Right-clicking the base opens a setup menu: difficulty, frame style, block theme and Start. *Until stage 6, right-click starts a Normal game, or shows the score if one is running. With a Remote, the first right-click links it instead.*
 
 **Height by difficulty**
 
@@ -140,17 +140,18 @@ The leading choice is a Remote item that turns on dedicated game keys while it i
 
 **Remote design**
 
-- **Linking:** right-click a Game Base with the Remote to link them, like a lodestone compass. Each Remote controls the board it is linked to, so several boards can exist at once.
-- **Active only while held:** switching to another item restores all normal controls.
-- **Proposed default keys:**
+- **Linking:** right-click a Game Base with the Remote to link them, like a lodestone compass. A linked Remote glints and its tooltip shows the base's position. Each Remote controls the board it is linked to, so several boards can exist at once. Right-clicking the linked base again starts a game, or shows the score if one is running.
+- **Active only while held:** in the main hand, with no menu open. Switching to another item restores all normal controls, and any held key is let go. While the Remote is held it can't break, hit or use anything, except right-clicking a Game Base to link.
+- **Default keys (built in stage 4):**
   - Left / Right arrow: move the piece
   - Down arrow: soft drop
   - Up arrow or left click: rotate clockwise
   - Rotate the other way: unbound by default
   - Right click: hard drop
-  - Scroll wheel: rotate (optional)
-- **Rebindable:** every key appears in Minecraft's Controls menu.
-- **Range limit:** for example 64 blocks, so the board can't be played from across the map.
+  - Hard drop also has its own key, unbound by default
+  - Scroll wheel: rotate (optional; not built yet)
+- **Rebindable:** every key appears in Minecraft's Controls menu under "Blockfall (while holding a Remote)". Left and right click follow the Attack and Use keys.
+- **Range limit:** 64 blocks, so the board can't be played from across the map. The server checks range and the link on every key.
 
 A console block can come later as a cosmetic arcade-station option.
 
@@ -175,8 +176,8 @@ Build Blockfall in stages, each playable on its own, so every step can be tested
 
 1. **Project setup:** a Fabric mod project for the target Minecraft version that adds a placeholder Game Base block. *Done Dec 6, 2026: the `blockfall-fabric` module for 26.3, tested in game.*
 2. **Game logic on its own:** the board grid, the 7 shapes, rotation, collision, line clears, scoring, timing and rubble (see "Game rules"), written as plain Java and unit-tested outside Minecraft. *Done Dec 5, 2026: the `blockfall-core` module, 44 unit tests.*
-3. **Board in the world:** the Board Cell and Frame blocks, and the Game Base building the frame and placing and removing cells as the game runs. Test with simple chat commands for controls. *Built Dec 6, 2026, pending in-game test. The falling shape is drawn with Board Cell blocks until stage 5. Games aren't saved yet: after a reload the leftover board is removed.*
-4. **Remote and keybinds:** the Remote item, linking, dedicated keys, and client-to-server packets.
+3. **Board in the world:** the Board Cell and Frame blocks, and the Game Base building the frame and placing and removing cells as the game runs. Test with simple chat commands for controls. *Done Dec 6, 2026, tested in game. The falling shape is drawn with Board Cell blocks until stage 5. Games aren't saved yet: after a reload the leftover board is removed.*
+4. **Remote and keybinds:** the Remote item, linking, dedicated keys, and client-to-server packets. *Built Dec 6, 2026, pending in-game test. Stage 3 done and tested Dec 6, 2026.*
 5. **Polish the look:** sky drop, smooth falling with display entities, line-clear effects, the next shape waiting in the sky, landing marker, game-over crumble, score display.
 6. **Setup menu:** difficulty, frame style, block theme.
 7. **Saving and safety:** clear-space check, teardown, removing orphaned cells, and saving a game in progress across world reloads.
@@ -191,7 +192,7 @@ Build Blockfall in stages, each playable on its own, so every step can be tested
 - [x] Default block theme, and which themes to offer: Builder by default; Concrete, Wool, Stained Glass and Ores planned (see "Block themes")
 - [ ] Final default key layout after playtesting
 - [ ] Whether other players can watch, and see the score
-- [ ] Remote range limit
+- [x] Remote range limit: 64 blocks
 
 **Future ideas**
 

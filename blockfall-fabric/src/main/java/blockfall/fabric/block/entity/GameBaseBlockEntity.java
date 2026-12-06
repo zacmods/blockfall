@@ -178,7 +178,7 @@ public class GameBaseBlockEntity extends BlockEntity {
 
 	/** A single tap of a control, as the chat commands send it. */
 	public void tap(Input input) {
-		if (game == null) {
+		if (game == null || game.isPaused()) {
 			return;
 		}
 		if (input == Input.SOFT_DROP) {

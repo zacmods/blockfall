@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "blockfall:block/game_base",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "blockfall:block/game_base",
+      "y": 270
+    },
+    "facing=south": {
+      "model": "blockfall:block/game_base"
+    },
+    "facing=west": {
+      "model": "blockfall:block/game_base",
+      "y": 90
+    }
+  }
+}

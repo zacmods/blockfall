@@ -1,0 +1,8 @@
+{
+  "block.blockfall.game_base": "Game Base",
+  "message.blockfall.game_base.placeholder": "Game Base facing %s. The board will be %s × %s on Normal. Building the board comes in a later stage.",
+  "message.blockfall.direction.north": "north",
+  "message.blockfall.direction.east": "east",
+  "message.blockfall.direction.south": "south",
+  "message.blockfall.direction.west": "west"
+}

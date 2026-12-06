@@ -1,0 +1,203 @@
+# Blockfall: Minecraft Mod Design Notes
+
+Dec 5, 2026 · @Zac
+
+## Concept
+
+Blockfall is a Fabric mod that turns a falling-block puzzle into a giant structure standing upright in the Minecraft world, built from full-size blocks. Pieces drop from the sky, and the player stands back far enough to see the whole board while playing.
+
+- **Board:** a classic 10-wide board standing vertically, one block deep. Each square of a piece is one full-size Minecraft block, so the board's size comes from the blocks themselves.
+- **Depth:** the only depth is the blocks' own. It is a flat board you can walk around, not a 3D playfield.
+- **Frame:** open and see-through, like a nether portal frame. The playfield inside is air until pieces land in it.
+- **Deployable:** the player places a base block, and the game builds its own frame at a height set by difficulty.
+- **Distance play:** the controls work away from the board, so the player can stand back, move closer, or walk around while playing.
+- **Spectacle:** pieces fall from high in the sky before entering the board, so the game reads as an event in the world.
+
+## Existing projects and how Blockfall differs
+
+No existing mod builds a giant playable board you can deploy anywhere in the world. The closest projects are fixed maps or games played on a screen.
+
+| Project | What it is | Difference from Blockfall |
+| --- | --- | --- |
+| [TetrisCraft](https://skinmc.net/project/tetriscraft) | Fabric 26.1.2 mod; game on the pause or main menu screen | Flat screen game, not built in the world |
+| [Arcade Mod Reloaded](https://modrinth.com/project/4JoYedxP) | Forge 1.20.1 arcade machine blocks with 6 classic games | Played on a machine's screen; Forge only |
+| [Playable Redstone Tetris](https://www.planetminecraft.com/project/playable-redstone-tetris/) (mattbatwings) | Giant board built from redstone | A fixed map, not deployable |
+| [Command-block Tetris](https://www.gamerevolution.com/news/594187-minecraft-tetris-minigame-command-blocks) (u/TheSycorax) | 350+ command blocks, pressure-plate controls | A fixed map; controls are in front of the board |
+| [Tetris 3D map](https://www.planetminecraft.com/project/tetris-3d/) (2016) | 3D playfield built from 1,589 command blocks, Minecraft 1.10 | Old and obscure; a true 3D playfield |
+| [Official Tetris add-on](https://www.minecraft.net/article/line-tetris-add) (Bedrock) | Shapes fall from the sky as resources to mine | Not a playable puzzle; no line clears |
+
+## Game Base block
+
+The Game Base is the one block the player places. Everything else (frame, board, displays) is built from it and removed with it.
+
+**Placing it**
+
+- The board faces the direction the player was facing when placing the base.
+- Right-clicking the base opens a setup menu: difficulty, frame style, block theme and Start.
+
+**Height by difficulty**
+
+A shorter well leaves less room for mistakes, so height is the main difficulty lever. Fall speed also rises with level, as in the classic game.
+
+| Difficulty | Board size (blocks) | Starting level (speed) |
+| --- | --- | --- |
+| Easy | 10 × 24 | Level 1 (1 row per second) |
+| Normal | 10 × 18 | Level 2 (1 row per 0.8 s) |
+| Hard | 10 × 14 | Level 5 (1 row per 0.45 s) |
+| Custom (later) | 10 × player's choice (not 20) | Player's choice |
+
+Normal is 18 tall rather than the classic 20, and no preset uses 10 × 20 (see "Keeping clear of Tetris's protected look"). The width stays 10 because the shapes are built to fit it.
+
+**Frame styles**
+
+- **Full frame:** a see-through outline around the board, like a portal frame.
+- **Base only:** no side frames; the walls are marked with faint particles.
+- **Invisible:** nothing but the pieces, for builders who make their own frame or setting.
+
+**Safety and teardown**
+
+- Before building, the base checks that the whole board space is clear and refuses to start if it isn't. It never overwrites the player's blocks.
+- Breaking the base removes the frame, board blocks and displays, leaving the area as it was. The base drops itself, and nothing else.
+
+**Board blocks can't be farmed**
+
+The board is never a source of free blocks, in survival or creative. Locked shapes and the frame are made of Blockfall's own blocks, not real Minecraft blocks:
+
+- **Board Cell block:** one custom block with a "material" setting that reuses vanilla textures, so a cell can look like oak planks, concrete, ore or anything else a theme uses. It is only ever made by the game.
+- **Drops nothing:** no item form, no loot table, not in any creative tab, and pick-block gives nothing. Silk Touch and Fortune have nothing to work with.
+- **Can't be removed by hand or by the world:** unbreakable like bedrock, blast-proof, not flammable, and pistons can't push or pull it. If a creative player or a command removes one anyway, the game puts it back from its own grid, which is always the true state of the board.
+- **The Frame block** follows the same rules.
+- **Goes away with the board:** all cells disappear when the game ends, when it is stopped from the setup menu, and when the base is broken. A cell that can't find its Game Base (for example after the base was removed by a command) removes itself when its chunk loads.
+- **Inventory pieces (future idea):** if the player loads the base with their own blocks, they get back exactly what they put in, never more.
+
+## Pieces and visuals
+
+Each new piece starts high in the sky and drops fast into the top of the board, then switches to normal timed falling. That drop is what sells the board as a giant event in the world.
+
+- **Falling piece:** drawn with block display entities (vanilla since 1.19.4), so it can glide smoothly between rows instead of jumping one block at a time.
+- **Landing:** when a piece locks in place, its display entities are swapped for Board Cell blocks of the same material. The piece looks the same before and after it locks; there is no color change.
+- **Line clear:** a full row flashes, breaks with particles and a sound, and the rows above drop down.
+- **Next piece:** the next shape hangs high in the sky above the board, at the spot it will drop from. When the current piece locks, it drops in and a new one appears up there. There is no preview box beside the frame.
+- **Score, level and lines:** text displays above or beside the frame, readable from a distance. Four lines at once is called a **Quad**.
+- **Landing marker (optional, off by default):** faint particles at the corners of the cells where the piece will land. It is not a see-through copy of the piece.
+- **Game over:** the stack crumbles from the top down, cells breaking with particles and falling away, until the board is empty. The board is never filled in.
+- **Block themes:** each theme gives every shape a Minecraft material. No theme gives a shape its familiar color from other falling-block games (cyan I, yellow O, purple T and so on).
+  - **Builder (default):** I bricks, O prismarine bricks, T oak planks, S purpur, Z lapis block, J honeycomb block, L quartz block, rubble cobbled deepslate.
+  - **Also planned:** Concrete, Wool and Stained Glass (each with a reshuffled palette), and Ores. Every theme is cosmetic only, since cells drop nothing.
+
+## Game rules
+
+These live in the plain Java game logic. All timing is in Minecraft ticks (20 per second), so the game runs in step with the world.
+
+- **Shapes:** the 7 four-block shapes, called I, O, T, S, Z, J and L in code. In game text they are "shapes", never "Tetriminos".
+- **Entering:** a new shape enters after a 6-tick delay, which covers its drop from the sky. T, J and L enter flat side up (point down). Shapes may sit in 2 hidden rows above the board while they enter.
+- **Rotation:** Blockfall's own simple system, both directions. A shape turns inside its box. If that spot is blocked, it tries one step sideways each way, then one step up (the I also tries two steps sideways). If all of those are blocked, it doesn't turn.
+- **Order of shapes:** a "double bag" of 14 (two of each shape) is shuffled and dealt out, then a new bag starts. The random generator is a single number, so a saved game picks up the same sequence.
+- **Fall speed (ticks per row):**
+
+  | Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9–10 | 11–12 | 13–14 | 15+ |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Ticks | 20 | 16 | 13 | 11 | 9 | 7 | 6 | 5 | 4 | 3 | 2 | 1 |
+
+  One row per tick (20 rows per second) is as fast as the world can run, so speed stops rising at level 15. The level keeps counting for score.
+- **Soft drop:** one row per tick while held, 1 point per row.
+- **Hard drop:** falls straight down and locks at once, 2 points per row.
+- **Holding left or right:** moves once, then repeats every tick after a 4-tick wait. The client sends key-down and key-up only; the repeat runs on the server.
+- **Lock delay:** a landed shape locks after 10 ticks. Moving or turning it resets that, up to 15 times per shape.
+- **Line clears:** full rows hold for 10 ticks so the world can play the flash-and-break effect, then the rows above fall.
+- **Score:** lines × lines × 100 × level (1 line 100, 2 lines 400, 3 lines 900, a Quad 1600, times the level).
+- **Level up:** every 10 lines.
+- **Game over:** a new shape can't enter, a shape locks entirely in the hidden rows, or rubble pushes the stack out of the top.
+- **Rubble (versus mode):** clearing n lines sends n − 1 rubble rows to the opponent. Each rubble row has one gap in a random column and uses the theme's rubble material.
+
+## Keeping clear of Tetris's protected look
+
+In *Tetris Holding v. Xio Interactive* (D.N.J. 2012), a court found that a clone copied protected parts of Tetris's look, not just its rules. It listed things like the 20-by-10 board, the bright piece colors, the ghost piece, the next-piece display and the pieces' starting orientation, the garbage lines, the color change when pieces lock, and the board filling in at game over. Blockfall keeps the game mechanic and changes how those things look wherever that doesn't change how the game plays. This lowers the risk but isn't legal advice.
+
+| Element | Blockfall | Changed? |
+| --- | --- | --- |
+| Board size | 10 wide; heights 24, 18, 14; never 20 | Height changed; width kept, since the shapes are built around it |
+| Piece colors | Minecraft materials from a theme; no shape gets its familiar color | Changed |
+| Ghost piece | Optional particle corners on the landing cells, off by default | Changed |
+| Next piece | Hangs in the sky at the drop point, not in a box beside the board | Changed |
+| Starting orientation | T, J and L enter point down | Changed |
+| Color change on lock | None; a cell keeps its material | Changed |
+| Game-over fill-in | The stack crumbles away instead | Changed |
+| Garbage lines | Rubble rows of a rubble material; n − 1 rule | Look and amounts changed; the mechanic kept |
+| Rotation system | Blockfall's own simple turns and kicks | Changed |
+| 7 four-block shapes, falling, line clears, levels | Kept | Kept: these are the game itself |
+
+## Controls
+
+The leading choice is a Remote item that turns on dedicated game keys while it is held. This lets the player move freely while playing, which a seated console can't.
+
+| Option | How it works | Strengths | Weaknesses |
+| --- | --- | --- | --- |
+| Remote + dedicated keys (leading choice) | Holding the Remote activates game keys | Full freedom to move; no clash with normal controls | Needs client keybinds and packets |
+| Seated console | Player sits at a console block; movement keys drive the game | Simplest to build | Locks the player in place |
+| Physical station | Buttons, levers or a lectern the player clicks | Very Minecraft; fun to watch | Too slow once pieces speed up |
+
+**Remote design**
+
+- **Linking:** right-click a Game Base with the Remote to link them, like a lodestone compass. Each Remote controls the board it is linked to, so several boards can exist at once.
+- **Active only while held:** switching to another item restores all normal controls.
+- **Proposed default keys:**
+  - Left / Right arrow: move the piece
+  - Down arrow: soft drop
+  - Up arrow or left click: rotate clockwise
+  - Rotate the other way: unbound by default
+  - Right click: hard drop
+  - Scroll wheel: rotate (optional)
+- **Rebindable:** every key appears in Minecraft's Controls menu.
+- **Range limit:** for example 64 blocks, so the board can't be played from across the map.
+
+A console block can come later as a cosmetic arcade-station option.
+
+## Technical notes (Fabric)
+
+**Target:** Minecraft Java Edition 26.3 with Fabric API. Versions as of Dec 5, 2026: Fabric Loader 0.20.1, Fabric API 0.169.0+26.3, Loom 1.19, Gradle 9.8.2, Java 25. Since 26.1, Minecraft ships without obfuscation, so the mod uses Mojang's own class names and the non-remapping `net.fabricmc.fabric-loom` plugin.
+
+The server owns the whole game. The player's computer only reads keys and sends them on, so the game can't be cheated from the client and everyone sees the same board.
+
+&#91;embedded content: How Blockfall's parts talk to each other\]
+
+- **Keybinds:** registered with Fabric's keybinding API. Each frame, the client checks whether the Remote is in hand before treating a key as a game input. 26.3 replaced GLFW with SDL for input, so key and mouse codes must come from `InputConstants`, never hardcoded numbers.
+- **Packets:** a custom payload sent with Fabric's networking API carries the action (move left, rotate, hard drop). The server checks that the player is linked to that board and within range.
+- **Timing:** Minecraft runs 20 ticks per second. Fall speed is set in ticks per row, shrinking as the level rises. Display entities have built-in movement smoothing, so the falling piece still looks fluid.
+- **Game logic:** kept in the `blockfall-core` module with no Minecraft code, so it can be unit-tested on its own. It is packed inside the mod jar, so players install one file.
+- **Saving:** the Game Base's block entity stores the grid, current piece, score, random-generator state and settings, so a game survives a world reload. The game pauses when its chunk unloads.
+- **Multiplayer:** a mod that adds blocks and items must be installed on every player's computer as well as the server.
+
+## Build roadmap
+
+Build Blockfall in stages, each playable on its own, so every step can be tested in-game before the next one starts.
+
+1. **Project setup:** a Fabric mod project for the target Minecraft version that adds a placeholder Game Base block. *Done Dec 5, 2026, pending first in-game test: the `blockfall-fabric` module for 26.3.*
+2. **Game logic on its own:** the board grid, the 7 shapes, rotation, collision, line clears, scoring, timing and rubble (see "Game rules"), written as plain Java and unit-tested outside Minecraft. *Done Dec 5, 2026: the `blockfall-core` module, 44 unit tests.*
+3. **Board in the world:** the Board Cell and Frame blocks, and the Game Base building the frame and placing and removing cells as the game runs. Test with simple chat commands for controls.
+4. **Remote and keybinds:** the Remote item, linking, dedicated keys, and client-to-server packets.
+5. **Polish the look:** sky drop, smooth falling with display entities, line-clear effects, the next shape waiting in the sky, landing marker, game-over crumble, score display.
+6. **Setup menu:** difficulty, frame style, block theme.
+7. **Saving and safety:** clear-space check, teardown, removing orphaned cells, and saving a game in progress across world reloads.
+8. **Extras:** high scores, versus mode, console block, survival recipes.
+
+## Open decisions and future ideas
+
+**Decisions still open**
+
+- [x] Target Minecraft version and Fabric API version: Java Edition 26.3, Fabric API 0.169.0+26.3
+- [ ] Survival or creative: does the Game Base cost something to craft, and do good scores give rewards?
+- [x] Default block theme, and which themes to offer: Builder by default; Concrete, Wool, Stained Glass and Ores planned (see "Block themes")
+- [ ] Final default key layout after playtesting
+- [ ] Whether other players can watch, and see the score
+- [ ] Remote range limit
+
+**Future ideas**
+
+- **Versus mode:** two boards side by side; clearing lines sends rubble rows to the opponent (rules under "Game rules").
+- **Inventory pieces:** the player loads the base with blocks, and those are what fall. Cleared lines, and whatever is left when the game ends, come back as items: exactly what was loaded, never more.
+- **High-score table** per world, shown on the frame.
+- **Arcade console block** as a cosmetic control station.
+- **Custom board sizes** beyond the difficulty presets.
+
+**Naming note:** "Tetris" is a trademark of The Tetris Company, which enforces it. A published version uses its own name (Blockfall is a working title) and its own look, as set out in "Keeping clear of Tetris's protected look". Several small unrelated games are also called Blockfall, so check Modrinth and CurseForge before publishing.

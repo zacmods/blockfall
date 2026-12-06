@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "blockfall",
+	"version": "${version}",
+	"name": "Blockfall",
+	"description": "A giant falling-block puzzle board you build and play in the world, from real full-size blocks.",
+	"authors": [
+		"Zac"
+	],
+	"license": "All-Rights-Reserved",
+	"icon": "assets/blockfall/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"blockfall.fabric.Blockfall"
+		],
+		"client": [
+			"blockfall.fabric.client.BlockfallClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

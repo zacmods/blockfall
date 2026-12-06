@@ -33,7 +33,8 @@ The Game Base is the one block the player places. Everything else (frame, board,
 **Placing it**
 
 - The board faces the direction the player was facing when placing the base.
-- Right-clicking the base opens a setup menu: difficulty, frame style, block theme and Start.
+- The board stands one block beyond the base, across the player's view. Its bottom frame row is level with the base, and board column 5 is directly behind the base. It needs a clear space 12 wide and up to 27 tall (Easy), counting the frame and the 2 entry rows above it.
+- Right-clicking the base opens a setup menu: difficulty, frame style, block theme and Start. *Until stage 6, right-click starts a Normal game, or shows the score if one is running.*
 
 **Height by difficulty**
 
@@ -50,7 +51,7 @@ Normal is 18 tall rather than the classic 20, and no preset uses 10 × 20 (see "
 
 **Frame styles**
 
-- **Full frame:** a see-through outline around the board, like a portal frame.
+- **Full frame:** a see-through outline around the board, like a portal frame: a bottom row and two side columns. The top is open so shapes can drop in.
 - **Base only:** no side frames; the walls are marked with faint particles.
 - **Invisible:** nothing but the pieces, for builders who make their own frame or setting.
 
@@ -172,9 +173,9 @@ The server owns the whole game. The player's computer only reads keys and sends 
 
 Build Blockfall in stages, each playable on its own, so every step can be tested in-game before the next one starts.
 
-1. **Project setup:** a Fabric mod project for the target Minecraft version that adds a placeholder Game Base block. *Done Dec 5, 2026, pending first in-game test: the `blockfall-fabric` module for 26.3.*
+1. **Project setup:** a Fabric mod project for the target Minecraft version that adds a placeholder Game Base block. *Done Dec 6, 2026: the `blockfall-fabric` module for 26.3, tested in game.*
 2. **Game logic on its own:** the board grid, the 7 shapes, rotation, collision, line clears, scoring, timing and rubble (see "Game rules"), written as plain Java and unit-tested outside Minecraft. *Done Dec 5, 2026: the `blockfall-core` module, 44 unit tests.*
-3. **Board in the world:** the Board Cell and Frame blocks, and the Game Base building the frame and placing and removing cells as the game runs. Test with simple chat commands for controls.
+3. **Board in the world:** the Board Cell and Frame blocks, and the Game Base building the frame and placing and removing cells as the game runs. Test with simple chat commands for controls. *Built Dec 6, 2026, pending in-game test. The falling shape is drawn with Board Cell blocks until stage 5. Games aren't saved yet: after a reload the leftover board is removed.*
 4. **Remote and keybinds:** the Remote item, linking, dedicated keys, and client-to-server packets.
 5. **Polish the look:** sky drop, smooth falling with display entities, line-clear effects, the next shape waiting in the sky, landing marker, game-over crumble, score display.
 6. **Setup menu:** difficulty, frame style, block theme.

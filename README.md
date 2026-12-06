@@ -9,7 +9,7 @@ Target: Minecraft Java Edition 26.3, Fabric Loader 0.20.1, Fabric API 0.169.0+26
 | Module | Stage | What it is |
 | --- | --- | --- |
 | `blockfall-core` | 2 (done) | The whole game with no Minecraft code: board, shapes, turning, falling, line clears, score, levels, rubble and game over. Follows "Game rules" in the design notes. |
-| `blockfall-fabric` | 1 (to test in game) | The Fabric mod. So far it adds the Game Base block, and packs `blockfall-core` inside its jar. |
+| `blockfall-fabric` | 1 (done), 3 (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, controlled by `/blockfall` commands for now. Packs `blockfall-core` inside its jar. |
 
 ## Building
 
@@ -25,14 +25,35 @@ The mod jar ends up in `blockfall-fabric/build/libs/blockfall-0.1.0.jar`. To pla
 
 In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the project SDK to Java 25.
 
-## Stage 1 in-game check
+## Test commands (until the Remote in stage 4)
 
-1. `./gradlew :blockfall-fabric:runClient`, then create a Creative world.
-2. The **Game Base** is in the Tools & Utilities tab and shows the stand-in texture.
-3. Place it facing each of the four directions. Its front (the dark window with blocks inside) faces back toward you each time.
-4. Right-click it. The action bar says which way it faces and that the Normal board will be 10 × 18. That second number comes from `blockfall-core`, which shows the game logic is packed in.
-5. In Survival, break it with a pickaxe and it drops itself. Broken by hand, it drops nothing, like stone.
-6. Quit and reload the world. The block keeps its direction.
+Each command acts on the Game Base nearest you, within 64 blocks.
+
+| Command | What it does |
+| --- | --- |
+| `/blockfall start [easy\|normal\|hard]` | Build the board if needed and start a game (Normal if left out) |
+| `/blockfall stop` | End the game; the cells disappear, the frame stays |
+| `/blockfall pause`, `/blockfall resume` | Freeze and unfreeze the game |
+| `/blockfall status` | Score, lines and level |
+| `/blockfall left`, `right`, `down` | Move the shape one step |
+| `/blockfall rotate`, `rotateback` | Turn clockwise or counterclockwise |
+| `/blockfall drop` | Hard drop |
+
+Typing is slow, so start on Easy (one row per second) and use the Up arrow in chat to repeat a command. Moves typed while paused are ignored.
+
+## Stage 3 in-game check
+
+1. Place a Game Base on open flat ground and stand in front of it. Right-click it. A frame (bottom row and two sides, open top) appears one block beyond the base, across your view, and a game starts on Normal.
+2. Shapes appear at the top and fall, drawn as blocks: bricks, prismarine, oak, purpur, lapis, honeycomb and quartz.
+3. `/blockfall left`, `right`, `rotate` and `drop` move the shape. Fill a row and it flashes (sea lantern) for half a second, then disappears and the rows above fall.
+4. Let the stack reach the top. Chat shows "game over" with the score, and every cell disappears.
+5. Try to break a cell or the frame in Survival: nothing happens. In Creative, a broken cell comes back at once, the frame within a second, and nothing drops.
+6. Place a block inside the playfield during a game. It breaks and drops as an item.
+7. Put a block somewhere the board would go, break the base, place it again and right-click. It refuses and says where the obstacle is.
+8. Break the Game Base. The frame and all cells disappear, leaving air.
+9. Start a game, save and quit, and reload. The leftover board is removed (saving a game comes in stage 7).
+
+Known for now: standing inside the playfield when a shape lands there can suffocate you (handled in stage 7).
 
 ## How the mod will use it
 
@@ -83,8 +104,14 @@ for (GameEvent e : game.drainEvents()) {
 | File | What it does |
 | --- | --- |
 | `Blockfall` | Main entrypoint: registers blocks; `Blockfall.id(...)` makes `blockfall:` identifiers |
-| `block/ModBlocks` | Registers the Game Base and its item, and adds it to the Tools & Utilities tab |
-| `block/GameBaseBlock` | The Game Base: remembers which way the player faced, answers right-clicks |
+| `block/ModBlocks` | Registers the Game Base (with item), Board Cell and Frame blocks, and the creative tab entry |
+| `block/GameBaseBlock` | The Game Base: remembers which way the player faced; right-click starts a game or shows the score |
+| `block/BoardCellBlock`, `block/CellMaterial` | Board squares; each borrows a vanilla block's look (Builder theme). No item, no drops |
+| `block/entity/GameBaseBlockEntity` | Builds the frame, runs the game each tick, keeps the world in step with the grid, tears down |
+| `block/entity/ModBlockEntities` | Registers the Game Base block entity |
+| `game/BoardGeometry` | Maps board squares to world positions from the base and its facing |
+| `game/LoadedBases` | Finds the Game Base nearest a player, for commands |
+| `command/BlockfallCommands` | The `/blockfall` test commands |
 | `client/BlockfallClient` | Client entrypoint, empty until the Remote's keybinds in stage 4 |
 | `resources/assets/blockfall/...` | Block states, model, item definition, textures, English text, icon |
 | `resources/data/...` | Loot table (drops itself) and the pickaxe tag |

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "blockfall:block/game_base_top",
+    "front": "blockfall:block/game_base_front",
+    "side": "blockfall:block/game_base_side"
+  }
+}

@@ -1,0 +1,54 @@
+// Based on FabricMC's example mod for Minecraft 26.3.
+// 26.3 is unobfuscated, so this uses the non-remapping Loom plugin and Mojang's own names.
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = "blockfall"
+}
+
+loom {
+	// Client-only code (keybinds, rendering) lives in src/client so it can never load on a server.
+	splitEnvironmentSourceSets()
+
+	mods {
+		"blockfall" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// The game logic. Packed inside the mod jar so players install a single file.
+	implementation project(":blockfall-core")
+	include project(":blockfall-core")
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}

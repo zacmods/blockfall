@@ -18,12 +18,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * Stage 3 test controls. Each command acts on the Game Base nearest the player, within 64 blocks.
- * The Remote replaces these for real play in stage 4.
+ * Test controls. Each command acts on the Game Base nearest the player, within 64 blocks. The Remote
+ * is the real way to play; {@code marker} stands in for the setup menu's option until stage 6.
  *
  * <pre>
  * /blockfall start [easy|normal|hard]
- * /blockfall stop | pause | resume | status
+ * /blockfall stop | pause | resume | status | marker on|off
  * /blockfall left | right | down | rotate | rotateback | drop
  * </pre>
  */
@@ -52,6 +52,15 @@ public final class BlockfallCommands {
 							return "Resumed.";
 						})))
 						.then(Commands.literal("status").executes(c -> withBase(c, BlockfallCommands::status)))
+						.then(Commands.literal("marker")
+								.then(Commands.literal("on").executes(c -> withBase(c, base -> {
+									base.setLandingMarker(true);
+									return "Landing marker on.";
+								})))
+								.then(Commands.literal("off").executes(c -> withBase(c, base -> {
+									base.setLandingMarker(false);
+									return "Landing marker off.";
+								}))))
 						.then(control("left", Input.LEFT))
 						.then(control("right", Input.RIGHT))
 						.then(control("down", Input.SOFT_DROP))

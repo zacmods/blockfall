@@ -25,6 +25,7 @@ public class Blockfall implements ModInitializer {
 		RemoteControl.initialize();
 		BlockfallCommands.register();
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LoadedBases.clear());
+		SmokeTest.registerIfEnabled();
 		LOGGER.info("Blockfall loaded");
 	}
 

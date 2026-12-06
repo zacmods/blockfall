@@ -31,6 +31,19 @@ jobs:
           chmod +x gradlew
           ./gradlew build --stacktrace 2>&1 | tee build-log.txt
 
+      - name: Server smoke test
+        id: smoke
+        if: steps.build.outcome == 'success'
+        run: |
+          # Runs a real dedicated server with the mod; SmokeTest.java plays a short game and shuts it down.
+          # Starting a server requires accepting the Minecraft EULA (https://aka.ms/MinecraftEULA).
+          mkdir -p blockfall-fabric/run
+          echo "eula=true" > blockfall-fabric/run/eula.txt
+          printf 'online-mode=false\nspawn-protection=0\n' > blockfall-fabric/run/server.properties
+          BLOCKFALL_SMOKE_TEST=1 timeout 900 ./gradlew :blockfall-fabric:runServer --args="--nogui" 2>&1 | tee server-log.txt || true
+          grep -E "Blockfall smoke test|Mixin|ERROR|Exception" server-log.txt | head -80 > smoke-summary.txt || true
+          grep -q "\[Blockfall smoke test\] PASS" server-log.txt
+
       - name: API dump (only if .github/inspect.txt lists classes)
         if: always() && hashFiles('.github/inspect.txt') != ''
         run: |
@@ -60,15 +73,17 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
           OUTCOME: ${{ steps.build.outcome }}
+          SMOKE: ${{ steps.smoke.outcome }}
         run: |
           mkdir -p /tmp/out
           cp build-log.txt /tmp/out/ 2>/dev/null || true
           cp api-dump.txt /tmp/out/ 2>/dev/null || true
+          cp server-log.txt smoke-summary.txt /tmp/out/ 2>/dev/null || true
           cp blockfall-fabric/build/libs/*.jar /tmp/out/ 2>/dev/null || true
           mkdir -p /tmp/out/test-results
           cp blockfall-core/build/test-results/test/*.xml /tmp/out/test-results/ 2>/dev/null || true
-          printf 'commit=%s\noutcome=%s\nrun=%s/%s/actions/runs/%s\n' \
-            "$GITHUB_SHA" "$OUTCOME" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > /tmp/out/status.txt
+          printf 'commit=%s\noutcome=%s\nsmoke=%s\nrun=%s/%s/actions/runs/%s\n' \
+            "$GITHUB_SHA" "$OUTCOME" "$SMOKE" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > /tmp/out/status.txt
           cd /tmp/out
           git init -q -b builds
           git add -A

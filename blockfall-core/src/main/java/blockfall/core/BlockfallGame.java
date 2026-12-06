@@ -332,9 +332,7 @@ public final class BlockfallGame {
         Shape shape = upcoming.poll();
         upcoming.add(source.next());
 
-        int x = (board.width() - shape.box()) / 2;
-        int y = (board.visibleHeight() - 1) - shape.lowestRow(0);
-        ActivePiece spawned = new ActivePiece(shape, 0, x, y);
+        ActivePiece spawned = spawnPosition(shape);
 
         if (!fits(spawned)) {
             piece = null;
@@ -454,6 +452,16 @@ public final class BlockfallGame {
 
     public Optional<ActivePiece> currentPiece() {
         return Optional.ofNullable(piece);
+    }
+
+    /**
+     * Where a shape enters the board: centred, in its entering orientation, with its lowest cell in
+     * the top visible row. The Minecraft side uses this to drop the waiting shape to the right spot.
+     */
+    public ActivePiece spawnPosition(Shape shape) {
+        int x = (board.width() - shape.box()) / 2;
+        int y = (board.visibleHeight() - 1) - shape.lowestRow(0);
+        return new ActivePiece(shape, 0, x, y);
     }
 
     /** Where the falling shape would land: for the optional landing marker. Empty if none falling. */

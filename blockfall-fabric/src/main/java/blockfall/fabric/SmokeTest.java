@@ -73,40 +73,53 @@ public final class SmokeTest {
 				GameBaseBlockEntity base = base(level);
 				Component problem = base.start(level, Difficulty.EASY);
 				check(server, problem == null, "start refused: " + (problem == null ? "" : problem.getString()));
-				check(server, base.isRunning(), "game not running after start");
+				check(server, base.isReady() && !base.isRunning(), "board should be ready, not running");
 				for (BlockPos p : geometry.frame()) {
 					check(server, level.getBlockState(p).is(ModBlocks.FRAME), "frame missing at " + p.toShortString());
 				}
-				pass("board built with frame");
+				pass("board built with frame, waiting for a key");
 			}
-			case 40 -> {
+			case 30 -> {
 				GameBaseBlockEntity base = base(level);
-				check(server, base.game().phase() == BlockfallGame.Phase.FALLING, "no shape falling at tick 40");
+				check(server, !base.isRunning() && countDisplays(level, false) == 0,
+						"shapes appeared before any key was pressed");
+				check(server, countDisplays(level, true) == 1, "expected the Ready text");
+				pass("nothing falls until a key is pressed");
+				base.tap(Input.HARD_DROP); // the first key starts the countdown
+			}
+			case 60 -> {
+				check(server, !base(level).isRunning(), "game started before the countdown finished");
+				pass("counting down");
+			}
+			case 120 -> {
+				GameBaseBlockEntity base = base(level);
+				check(server, base.isRunning(), "game not running after the countdown");
+				check(server, base.game().phase() == BlockfallGame.Phase.FALLING, "no shape falling at tick 120");
 				check(server, countDisplays(level, false) >= 8, "expected falling + waiting shape displays, found "
 						+ countDisplays(level, false));
 				check(server, countDisplays(level, true) == 1, "expected 1 score text, found " + countDisplays(level, true));
-				pass("falling shape, waiting shape and score text are showing");
+				pass("countdown done: falling shape, waiting shape and score text are showing");
 				base.tap(Input.LEFT);
 				base.tap(Input.ROTATE_CW);
 			}
-			case 41 -> {
+			case 121 -> {
 				base(level).tap(Input.HARD_DROP);
 			}
-			case 43 -> {
+			case 123 -> {
 				check(server, countCells(level, geometry) == 4, "expected 4 cells after hard drop, found "
 						+ countCells(level, geometry));
 				check(server, base(level).game().score() > 0, "hard drop scored nothing");
 				pass("hard drop locked 4 cells and scored");
 			}
-			case 80 -> {
+			case 160 -> {
 				base(level).tap(Input.HARD_DROP);
 			}
-			case 82 -> {
+			case 162 -> {
 				check(server, countCells(level, geometry) == 8, "expected 8 cells after second drop, found "
 						+ countCells(level, geometry));
 				base(level).stop();
 			}
-			case 140 -> {
+			case 220 -> {
 				check(server, !base(level).isRunning(), "game still running after stop");
 				check(server, countCells(level, geometry) == 0, "cells left after stop and crumble: "
 						+ countCells(level, geometry));
@@ -115,7 +128,7 @@ public final class SmokeTest {
 				pass("stop crumbled the stack and removed the shapes");
 				level.setBlock(BASE, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 			}
-			case 145 -> {
+			case 225 -> {
 				for (BlockPos p : geometry.footprint()) {
 					check(server, level.getBlockState(p).isAir(), "not air after breaking base at " + p.toShortString());
 				}
@@ -126,7 +139,7 @@ public final class SmokeTest {
 				finish(server);
 			}
 			default -> {
-				if (tick > 400) {
+				if (tick > 500) {
 					fail(server, "timed out");
 				}
 			}

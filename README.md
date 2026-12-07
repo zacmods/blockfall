@@ -29,8 +29,8 @@ In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the pr
 
 1. Get a **Game Base** and a **Remote** from the Tools & Utilities creative tab.
 2. Place the Game Base. Right-click it with the Remote to link them; the Remote starts to glint.
-3. Right-click the base with the Remote again to start a Normal game.
-4. Step back to see the board. While you hold the Remote:
+3. Right-click the base with the Remote again. The board is built and waits: the display beside it says "Ready".
+4. Get into position, then press any game key (or right-click) with the Remote. A 3-2-1 countdown plays, then the shapes start falling. While you hold the Remote:
 
 | Control | Default |
 | --- | --- |
@@ -40,7 +40,7 @@ In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the pr
 | Rotate counterclockwise | Unbound |
 | Hard drop | Right click (or its own key, unbound) |
 
-**Stopping:** sneak and right-click the Game Base (empty hand or Remote). The game ends, the cells clear and you see the score; the frame stays for the next game. Sneak and right-click again to put the board away, leaving just the base. Breaking the base also removes everything, and the base drops itself.
+**Stopping:** sneak and right-click the Game Base (empty hand or Remote). If the board is still waiting for its first key, this cancels the start. The game ends, the cells clear and you see the score; the frame stays for the next game. Sneak and right-click again to put the board away, leaving just the base. Breaking the base also removes everything, and the base drops itself.
 
 WASD, jumping and the mouse still work, so you can walk around while playing. Rebind the keys in Options > Controls > Key Binds, under "Blockfall (while holding a Remote)". The Remote works up to 64 blocks from its base.
 
@@ -50,7 +50,7 @@ Still available alongside the Remote. Each acts on the Game Base nearest you, wi
 
 | Command | What it does |
 | --- | --- |
-| `/blockfall start [easy\|normal\|hard]` | Build the board if needed and start a game (Normal if left out) |
+| `/blockfall start [easy\|normal\|hard]` | Build the board if needed and get it ready (Normal if left out); any move command then starts the countdown |
 | `/blockfall stop` | End the game; the cells disappear, the frame stays |
 | `/blockfall pause`, `/blockfall resume` | Freeze and unfreeze the game |
 | `/blockfall status` | Score, lines and level |
@@ -59,7 +59,7 @@ Still available alongside the Remote. Each acts on the Game Base nearest you, wi
 
 ## Stage 5 in-game check
 
-1. Start a game. The next shape appears high above the board with a puff, then drops in fast and becomes the falling shape. A new next shape appears up top.
+1. Right-click the base with the Remote: the board is built and says "Ready", and nothing falls. Walk to where you want to play and press a game key: "3", "2", "1" with a note each, then "Go!". The next shape appears high above the board with a puff, then drops in fast and becomes the falling shape. A new next shape appears up top.
 2. The falling shape glides down row by row instead of jumping, and glides when you move or rotate it.
 3. When it lands there's a thud (heavier for a hard drop), and it becomes solid blocks that look the same.
 4. Clear a line: the row sparkles and turns to sea lantern with a chime, then bursts apart and the rows above fall. Clear four at once for a Quad and a fanfare.

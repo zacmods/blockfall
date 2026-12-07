@@ -53,7 +53,13 @@ jobs:
           while read -r cls; do
             [ -z "$cls" ] && continue
             echo "=== $cls" >> api-dump.txt
-            javap -p -cp "$cp" "$cls" >> api-dump.txt 2>&1 || true
+            case "$cls" in
+              files:*)
+                # "files:<regex>": list matching file paths inside the jars (e.g. block models).
+                for j in $(echo "$cp" | tr ':' ' '); do unzip -l "$j" 2>/dev/null | awk '{print $4}' | grep -E "${cls#files:}"; done | sort -u >> api-dump.txt ;;
+              *)
+                javap -p -cp "$cp" "$cls" >> api-dump.txt 2>&1 || true ;;
+            esac
           done < .github/inspect.txt
 
       - name: Upload jar

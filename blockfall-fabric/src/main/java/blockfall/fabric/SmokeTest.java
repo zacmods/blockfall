@@ -11,6 +11,7 @@ import blockfall.fabric.block.ModBlocks;
 import blockfall.fabric.block.entity.GameBaseBlockEntity;
 import blockfall.fabric.game.BlockTheme;
 import blockfall.fabric.game.BoardGeometry;
+import blockfall.fabric.game.BoardOwnership;
 import blockfall.fabric.game.BoardSettings;
 import blockfall.fabric.game.FrameStyle;
 import blockfall.fabric.game.BoardVisuals;
@@ -22,6 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -34,20 +36,34 @@ public final class SmokeTest {
 	private static final String PREFIX = "[Blockfall smoke test] ";
 	private static final BlockPos BASE = new BlockPos(8, 200, 8);
 
+	/** A spot no board owns, for the orphan check: inside the forced chunks, outside the footprint. */
+	private static final BlockPos ORPHAN = new BlockPos(8, 240, 12);
+
 	private static int tick;
 	private static boolean finished;
+	/** 1: play, check everything, then leave a game running and save. 2: check that game came back. */
+	private static int phase;
+	private static final java.util.List<ArmorStand> stands = new java.util.ArrayList<>();
 
 	private SmokeTest() {
 	}
 
 	public static void registerIfEnabled() {
-		if (System.getenv("BLOCKFALL_SMOKE_TEST") == null) {
+		String env = System.getenv("BLOCKFALL_SMOKE_TEST");
+		if (env == null) {
 			return;
 		}
-		Blockfall.LOGGER.info(PREFIX + "enabled");
-		// Force-load the test chunk at startup, then give it time to load fully (entities included)
-		// before placing anything, as it would be with a player standing there.
-		ServerLifecycleEvents.SERVER_STARTED.register(server -> server.overworld().setChunkForced(0, 0, true));
+		phase = "2".equals(env) ? 2 : 1;
+		Blockfall.LOGGER.info(PREFIX + "enabled, phase " + phase);
+		// Force-load the test chunks at startup, then give them time to load fully (entities included)
+		// before placing anything, as they would be with a player standing there.
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+			for (int cx = 0; cx <= 1; cx++) {
+				for (int cz = 0; cz <= 1; cz++) {
+					server.overworld().setChunkForced(cx, cz, true);
+				}
+			}
+		});
 		ServerTickEvents.END_SERVER_TICK.register(SmokeTest::onTick);
 	}
 
@@ -57,7 +73,11 @@ public final class SmokeTest {
 		}
 		tick++;
 		try {
-			step(server.overworld());
+			if (phase == 2) {
+				stepAfterReload(server.overworld());
+			} else {
+				step(server.overworld());
+			}
 		} catch (Throwable t) {
 			fail(server, "exception at tick " + tick + ": " + t);
 			Blockfall.LOGGER.error(PREFIX + "stack trace", t);
@@ -89,6 +109,17 @@ public final class SmokeTest {
 				}
 				pass("Easy board built with a Base-only frame, waiting for a key");
 			}
+			case 50 -> {
+				level.setBlock(ORPHAN, ModBlocks.BOARD_CELL.defaultBlockState(), Block.UPDATE_ALL);
+				check(server, BoardOwnership.isOrphan(level, ORPHAN), "a lone Board Cell wasn't seen as an orphan");
+				BlockPos frame = geometry.cell(0, -1);
+				check(server, !BoardOwnership.isOrphan(level, frame), "the board's own frame was seen as an orphan");
+				BoardOwnership.removeIfOrphan(level, ORPHAN);
+				BoardOwnership.removeIfOrphan(level, frame);
+				check(server, level.getBlockState(ORPHAN).isAir(), "the orphan cell wasn't removed");
+				check(server, level.getBlockState(frame).is(ModBlocks.FRAME), "the frame was removed as an orphan");
+				pass("orphan cells remove themselves; the board's own blocks stay");
+			}
 			case 70 -> {
 				GameBaseBlockEntity base = base(level);
 				check(server, !base.isRunning() && countDisplays(level, false) == 0,
@@ -113,6 +144,15 @@ public final class SmokeTest {
 				base.tap(Input.LEFT);
 				base.tap(Input.ROTATE_CW);
 			}
+			case 158 -> {
+				// Stand something in every column of the bottom row, where the shape will land.
+				for (int x = 0; x < geometry.width(); x++) {
+					BlockPos p = geometry.cell(x, 0);
+					ArmorStand stand = new ArmorStand(level, p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
+					level.addFreshEntity(stand);
+					stands.add(stand);
+				}
+			}
 			case 161 -> {
 				base(level).tap(Input.HARD_DROP);
 			}
@@ -127,6 +167,13 @@ public final class SmokeTest {
 					}
 				}
 				pass("hard drop locked 4 Wool-theme cells and scored");
+				for (ArmorStand stand : stands) {
+					check(server, !level.getBlockState(stand.blockPosition()).is(ModBlocks.BOARD_CELL),
+							"an armor stand was left inside a cell at " + stand.blockPosition().toShortString());
+					stand.discard();
+				}
+				stands.clear();
+				pass("everything standing where the shape landed was pushed out");
 			}
 			case 200 -> {
 				base(level).tap(Input.HARD_DROP);
@@ -152,11 +199,72 @@ public final class SmokeTest {
 				check(server, countDisplays(level, false) + countDisplays(level, true) == 0,
 						"display entities left after breaking base");
 				pass("breaking the base removed frame, cells and displays");
-				Blockfall.LOGGER.info(PREFIX + "PASS");
+			}
+			case 280 -> {
+				// Leave a game running for phase 2 to find after the restart.
+				level.setBlock(BASE, ModBlocks.GAME_BASE.defaultBlockState().setValue(GameBaseBlock.FACING, Direction.NORTH),
+						Block.UPDATE_ALL);
+			}
+			case 282 -> {
+				GameBaseBlockEntity base = base(level);
+				base.applySettings(new BoardSettings(Difficulty.EASY, FrameStyle.FULL, BlockTheme.BUILDER, false));
+				Component problem = base.prepare(level);
+				check(server, problem == null, "second start refused: " + (problem == null ? "" : problem.getString()));
+				base.tap(Input.HARD_DROP);
+			}
+			case 370 -> {
+				check(server, base(level).isRunning(), "second game didn't start");
+				base(level).tap(Input.HARD_DROP);
+			}
+			case 375 -> {
+				check(server, countCells(level, geometry) == 4, "expected 4 cells in the game to save, found "
+						+ countCells(level, geometry));
+				Blockfall.LOGGER.info(PREFIX + "leaving a game running with score " + base(level).game().score());
+				Blockfall.LOGGER.info(PREFIX + "PASS phase 1");
 				finish(server);
 			}
 			default -> {
 				if (tick > 600) {
+					fail(server, "timed out");
+				}
+			}
+		}
+	}
+
+	/** Phase 2: the server was stopped mid-game and started again. */
+	private static void stepAfterReload(ServerLevel level) {
+		MinecraftServer server = level.getServer();
+		BoardGeometry geometry = new BoardGeometry(BASE, Direction.NORTH, GameSettings.WIDTH,
+				Difficulty.EASY.height(), GameRules.DEFAULT.hiddenRows());
+		switch (tick) {
+			case 60 -> {
+				GameBaseBlockEntity base = base(level);
+				check(server, base.isWaitingToResume(), "the saved game didn't come back waiting for a key");
+				check(server, base.game().score() > 0, "the saved game lost its score");
+				check(server, countCells(level, geometry) == 4, "expected the 4 saved cells, found "
+						+ countCells(level, geometry));
+				for (BlockPos p : geometry.frame()) {
+					check(server, level.getBlockState(p).is(ModBlocks.FRAME), "frame missing after reload at " + p.toShortString());
+				}
+				pass("after a restart the game is back, paused, with its board, cells and score");
+				base.tap(Input.LEFT); // any key: countdown, then carry on
+			}
+			case 100 -> {
+				check(server, base(level).isWaitingToResume(), "resumed before the countdown finished");
+			}
+			case 140 -> {
+				GameBaseBlockEntity base = base(level);
+				check(server, !base.isWaitingToResume() && base.isRunning() && !base.game().isPaused(),
+						"the game didn't carry on after the countdown");
+				pass("a key and a countdown carry the saved game on");
+				check(server, countDisplays(level, true) == 1, "expected 1 score text after reload, found "
+						+ countDisplays(level, true));
+				pass("no leftover display entities after the restart");
+				Blockfall.LOGGER.info(PREFIX + "PASS phase 2");
+				finish(server);
+			}
+			default -> {
+				if (tick > 400) {
 					fail(server, "timed out");
 				}
 			}

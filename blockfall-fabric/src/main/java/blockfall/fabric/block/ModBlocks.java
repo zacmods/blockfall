@@ -27,18 +27,18 @@ public final class ModBlocks {
 			BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
 	);
 
-	/** Squares of the board. Block only: no item, no loot table, bedrock-tough. */
+	/** Squares of the board. Block only: no item, no loot table, bedrock-tough; random ticks find orphans. */
 	public static final BoardCellBlock BOARD_CELL = (BoardCellBlock) registerBlockOnly(
 			"board_cell",
 			BoardCellBlock::new,
-			BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK)
+			BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK).randomTicks()
 	);
 
 	/** The board's frame. Block only: no item, no loot table, bedrock-tough. */
 	public static final Block FRAME = registerBlockOnly(
 			"frame",
-			Block::new,
-			BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK)
+			FrameBlock::new,
+			BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK).randomTicks()
 	);
 
 	private ModBlocks() {

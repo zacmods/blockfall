@@ -69,6 +69,8 @@ public final class BoardVisuals {
 	private Display.TextDisplay scoreText;
 	private String shownText = "";
 	private String idleText = "Blockfall";
+	/** Extra line under the score, e.g. "Paused / Press a game key" or a countdown number. */
+	private String note;
 	private int enteringTicks;
 	private int markerTimer;
 	private boolean markerEnabled;
@@ -223,12 +225,16 @@ public final class BoardVisuals {
 		}
 
 		updateText(level, geometry, "Score " + game.score() + "\nLines " + game.lines() + "\nLevel " + game.level()
-				+ (game.isPaused() ? "\n(paused)" : ""));
+				+ (note != null ? "\n\n" + note : game.isPaused() ? "\n(paused)" : ""));
 
 		if (markerEnabled && game.phase() == BlockfallGame.Phase.FALLING && --markerTimer <= 0) {
 			markerTimer = MARKER_INTERVAL;
 			showLandingMarker(level, geometry, game.landingCells());
 		}
+	}
+
+	public void setNote(String note) {
+		this.note = note;
 	}
 
 	/** The idle text shown on a board with no game, e.g. after building it. */

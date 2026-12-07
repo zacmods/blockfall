@@ -9,7 +9,7 @@ Target: Minecraft Java Edition 26.3, Fabric Loader 0.20.1, Fabric API 0.169.0+26
 | Module | Stage | What it is |
 | --- | --- | --- |
 | `blockfall-core` | 2 (done) | The whole game with no Minecraft code: board, shapes, turning, falling, line clears, score, levels, rubble and game over. Follows "Game rules" in the design notes. |
-| `blockfall-fabric` | 1, 3 and 4 (done), 5 (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (or `/blockfall` commands). Packs `blockfall-core` inside its jar. |
+| `blockfall-fabric` | 1, 3, 4 and 5 (done), 6 (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (or `/blockfall` commands). Packs `blockfall-core` inside its jar. |
 
 ## Building
 
@@ -29,7 +29,7 @@ In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the pr
 
 1. Get a **Game Base** and a **Remote** from the Tools & Utilities creative tab.
 2. Place the Game Base. Right-click it with the Remote to link them; the Remote starts to glint.
-3. Right-click the base with the Remote again. The board is built and waits: the display beside it says "Ready".
+3. Right-click the base with the Remote again to open the **setup menu**: Difficulty (Easy 10 × 24, Normal 10 × 18, Hard 10 × 14), Frame (Full, Base only, Invisible), Theme (Builder, Concrete, Wool, Terracotta, Ores) and Landing marker. Press **Start**: the board is built with those choices and waits, and the display beside it says "Ready". The base remembers your choices for next time.
 4. Get into position, then press any game key (or right-click) with the Remote. A 3-2-1 countdown plays, then the shapes start falling. While you hold the Remote:
 
 | Control | Default |
@@ -50,24 +50,24 @@ Still available alongside the Remote. Each acts on the Game Base nearest you, wi
 
 | Command | What it does |
 | --- | --- |
-| `/blockfall start [easy\|normal\|hard]` | Build the board if needed and get it ready (Normal if left out); any move command then starts the countdown |
+| `/blockfall start [easy\|normal\|hard]` | Build the board if needed and get it ready (the base's saved difficulty if left out); any move command then starts the countdown |
 | `/blockfall stop` | End the game; the cells disappear, the frame stays |
 | `/blockfall pause`, `/blockfall resume` | Freeze and unfreeze the game |
 | `/blockfall status` | Score, lines and level |
 | `/blockfall marker on\|off` | Show where the shape will land (until the setup menu) |
 | `/blockfall left`, `right`, `down`, `rotate`, `rotateback`, `drop` | One move each; ignored while paused |
 
-## Stage 5 in-game check
+## Stage 6 in-game check
 
-1. Right-click the base with the Remote: the board is built and says "Ready", and nothing falls. Walk to where you want to play and press a game key: "3", "2", "1" with a note each, then "Go!". The next shape appears high above the board with a puff, then drops in fast and becomes the falling shape. A new next shape appears up top.
-2. The falling shape glides down row by row instead of jumping, and glides when you move or rotate it.
-3. When it lands there's a thud (heavier for a hard drop), and it becomes solid blocks that look the same.
-4. Clear a line: the row sparkles and turns to sea lantern with a chime, then bursts apart and the rows above fall. Clear four at once for a Quad and a fanfare.
-5. The score, lines and level float beside the frame on your right and turn to face you as you walk around.
-6. Reach 10 lines: the level-up sound plays and the shapes fall faster.
-7. `/blockfall marker on`: small sparks mark where the shape will land. `/blockfall marker off` hides them.
-8. Let the stack reach the top (or sneak + right-click to stop): the stack crumbles away from the top, row by row, and the text shows your final result.
-9. Save and quit mid-game, then reload: no floating shapes or text are left behind (the board itself is removed until stage 7).
+1. Right-click a Game Base (empty hand or linked Remote): the Blockfall setup menu opens with Difficulty, Frame, Theme and Landing marker, and Start and Cancel.
+2. Click each option to cycle it. Cancel closes the menu and changes nothing.
+3. Pick Easy, Full frame, Concrete and press Start: a tall board (24 rows) with a full frame. Play a little; the shapes are concrete colors, in the falling shape and once locked.
+4. Stop (sneak + right-click), open the menu, pick Hard and Base only: the board is rebuilt 14 rows tall with only a bottom row, and faint sparkles mark the side walls.
+5. Try Invisible: no frame blocks at all; shapes rest on thin air at the bottom row.
+6. Try Wool, Terracotta and Ores. Ore cells can't be mined and drop nothing.
+7. Turn Landing marker on in the menu: sparks show where the shape will land.
+8. Reopen the menu: it shows your last choices. Save, quit and reload: still remembered.
+9. During a game, right-clicking the base shows the score instead of the menu.
 
 Known for now: games aren't saved over a reload, and standing inside the playfield when a shape lands there can suffocate you. Both are handled in stage 7.
 
@@ -104,7 +104,7 @@ for (GameEvent e : game.drainEvents()) {
 
 ## Continuous build
 
-Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and runs a smoke test on a real dedicated server: it places a Game Base, plays a short game and checks the world. The jar, build log and server log are saved to the `builds` branch. If `.github/inspect.txt` lists Minecraft classes, the build also saves their members to `api-dump.txt`, which is how the mod is written against the real 26.3 API.
+Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and runs a smoke test on a real dedicated server: it places a Game Base, plays a short game and checks the world. The jar, build log and server log are saved to the `builds` branch. If `.github/inspect.txt` lists Minecraft classes (or `files:<regex>` lines), the build also saves their members (or matching jar paths) to `api-dump.txt`. That's how the mod is written against the real 26.3 API; remove the file afterwards so normal builds skip it.
 
 ## Files in blockfall-core
 
@@ -132,6 +132,9 @@ Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and ru
 | `game/BoardGeometry` | Maps board squares to world positions from the base and its facing |
 | `game/LoadedBases` | Finds the Game Base nearest a player, for commands |
 | `command/BlockfallCommands` | The `/blockfall` test commands |
+| `game/BoardSettings`, `game/BlockTheme`, `game/FrameStyle` | The setup choices, saved with the base; theme palettes; frame styles |
+| `network/OpenSetupPayload`, `network/ApplySetupPayload`, `network/SetupNetworking` | Opening the menu, and checking and applying its choices on the server |
+| `client/SetupScreen` | The setup menu screen |
 | `game/BoardVisuals` | Falling and waiting shapes (display entities), sky drop, line-clear and crumble effects, sounds, score text, landing marker |
 | `mixin/*Accessor` | Reach Display entity setters that are private in 26.3 |
 | `SmokeTest` | Server smoke test, active only when BLOCKFALL_SMOKE_TEST is set (CI) |

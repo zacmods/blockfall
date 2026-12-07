@@ -9,7 +9,7 @@ Target: Minecraft Java Edition 26.3, Fabric Loader 0.20.1, Fabric API 0.169.0+26
 | Module | Stage | What it is |
 | --- | --- | --- |
 | `blockfall-core` | 2 (done) | The whole game with no Minecraft code: board, shapes, turning, falling, line clears, score, levels, rubble and game over. Follows "Game rules" in the design notes. |
-| `blockfall-fabric` | 1 and 3 to 6 (done), 7 (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (or `/blockfall` commands). Packs `blockfall-core` inside its jar. |
+| `blockfall-fabric` | 1 and 3 to 7 (done), 8 in part (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (or `/blockfall` commands). Packs `blockfall-core` inside its jar. |
 
 ## Building
 
@@ -27,7 +27,15 @@ In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the pr
 
 ## Playing with the Remote
 
-1. Get a **Game Base** and a **Remote** from the Tools & Utilities creative tab.
+1. Get a **Game Base** and a **Remote**: from the Tools & Utilities creative tab, or crafted in Survival (the recipes unlock once you carry redstone):
+
+   ```
+   Game Base                         Remote
+   iron   glass       iron           .       redstone torch  .
+   redst. note block  redst.         button  iron ingot      button
+   smooth stone x3                   .       iron ingot      .
+   ```
+
 2. Place the Game Base. Right-click it with the Remote to link them; the Remote starts to glint.
 3. Right-click the base with the Remote again to open the **setup menu**: Difficulty (Easy 10 × 24, Normal 10 × 18, Hard 10 × 14), Frame (Full, Base only, Invisible), Theme (Builder, Concrete, Wool, Terracotta, Ores) and Landing marker. Press **Start**: the board is built with those choices and waits, and the display beside it says "Ready". The base remembers your choices for next time.
 4. Get into position, then press any game key (or right-click) with the Remote. A 3-2-1 countdown plays, then the shapes start falling. While you hold the Remote:
@@ -57,14 +65,18 @@ Still available alongside the Remote. Each acts on the Game Base nearest you, wi
 | `/blockfall marker on\|off` | Show where the shape will land (until the setup menu) |
 | `/blockfall left`, `right`, `down`, `rotate`, `rotateback`, `drop` | One move each; ignored while paused |
 
-## Stage 7 in-game check
+## Rewards and high scores
 
-1. Start a game and lock a few shapes. Save and quit, then reload the world. The board is still there with your stack, and the display shows your score and "Paused / Press a game key to continue". Nothing falls.
-2. Press a game key with the Remote: 3-2-1, then play carries on with the same falling shape, next shape and score.
-3. Get the board ready (menu > Start) but don't press a key. Reload: it's still Ready. Finish or stop a game and reload: the empty board is still standing.
-4. Stand inside the playfield, at the bottom, and let a shape land on you. You're moved out to the front of the board instead of getting stuck.
-5. Mid-game, walk far enough away that the board's chunks unload (or teleport away), then come back. The game is held with "Press a game key to continue".
-6. Orphans: place a lone cell with a command, e.g. `/setblock ~2 ~ ~ blockfall:board_cell`, away from any board. Stay nearby: within a couple of minutes it removes itself (it checks on random ticks). Cells of a real board never do.
+When a game ends, the player whose key started it (if within 64 blocks) gets 3 experience per line, 10 more per Quad, and an emerald for every 20 lines. Each board keeps a top-5 high-score table, shown on its display between games; a new best gets a celebration. Everyone nearby sees the board, the score display (which also shows who is playing), and chat messages when a game starts and ends.
+
+## Survival in-game check
+
+1. In Survival, pick up some redstone: the Game Base and Remote recipes appear in the recipe book. Craft both.
+2. Mine the Game Base with a pickaxe: it drops itself.
+3. Play a game and clear some lines. The display shows your name while you play. At the end, chat shows your score, and you get experience (and an emerald per 20 lines).
+4. A first game on a board sets the high score: sparkles, fireworks particles and a fanfare. Between games, the display lists the top 5.
+5. Have a friend watch nearby: they see the board and the score display, and get chat messages when you start and finish. Their own Remote only controls a board it's linked to.
+6. Reload the world: the high scores are still there.
 
 ## How the mod will use it
 
@@ -106,6 +118,7 @@ Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and ru
 | File | What it does |
 | --- | --- |
 | `BlockfallGame` | The game: phases, timing, input, locking, scoring; `save()`/`load()` as one line of text |
+| `Rewards`, `HighScores` | What a finished game earns; a board's top-5 table |
 | `Board` | The grid of locked cells; full rows, collapsing, rubble |
 | `Shape` | The 7 shapes, their entering orientation and turns |
 | `ActivePiece` | The falling shape's position and rotation |

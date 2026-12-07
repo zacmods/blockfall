@@ -47,15 +47,13 @@ jobs:
       - name: API dump (only if .github/inspect.txt lists classes)
         if: always() && hashFiles('.github/inspect.txt') != ''
         run: |
-          jar=""
-          for j in $(find ~/.gradle .gradle -name '*.jar' -size +5M 2>/dev/null | grep -i minecraft | grep -v sources); do
-            if unzip -l "$j" 2>/dev/null | grep -q 'net/minecraft/world/entity/Entity.class'; then jar="$j"; break; fi
-          done
-          echo "jar: $jar" > api-dump.txt
+          # Every Minecraft jar Loom downloaded (common, client, merged); each class is read from whichever has it.
+          cp=$(find ~/.gradle .gradle -name '*.jar' -size +5M 2>/dev/null | grep -i minecraft | grep -v sources | tr '\n' ':')
+          echo "classpath: $cp" > api-dump.txt
           while read -r cls; do
             [ -z "$cls" ] && continue
             echo "=== $cls" >> api-dump.txt
-            javap -p -cp "$jar" "$cls" >> api-dump.txt 2>&1 || true
+            javap -p -cp "$cp" "$cls" >> api-dump.txt 2>&1 || true
           done < .github/inspect.txt
 
       - name: Upload jar

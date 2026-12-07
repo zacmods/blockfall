@@ -7,7 +7,6 @@ import blockfall.core.GameEvent;
 import blockfall.core.GameRules;
 import blockfall.core.Pos;
 import blockfall.core.Shape;
-import blockfall.fabric.block.CellMaterial;
 import blockfall.fabric.mixin.BlockDisplayAccessor;
 import blockfall.fabric.mixin.DisplayAccessor;
 import blockfall.fabric.mixin.TextDisplayAccessor;
@@ -73,6 +72,8 @@ public final class BoardVisuals {
 	private int enteringTicks;
 	private int markerTimer;
 	private boolean markerEnabled;
+	private BlockTheme theme = BlockTheme.BUILDER;
+	private int sideMarkTimer;
 	/** Cells of rows being cleared, remembered so they can burst when the rows collapse. */
 	private final List<BlockPos> burstPositions = new ArrayList<>();
 	private final List<BlockState> burstLooks = new ArrayList<>();
@@ -87,6 +88,25 @@ public final class BoardVisuals {
 
 	public boolean isMarkerEnabled() {
 		return markerEnabled;
+	}
+
+	public void setTheme(BlockTheme theme) {
+		this.theme = theme;
+	}
+
+	/** For the "Base only" frame: faint particles mark where the side walls would be. */
+	public void markSideWalls(ServerLevel level, BoardGeometry geometry) {
+		if (--sideMarkTimer > 0) {
+			return;
+		}
+		sideMarkTimer = 10;
+		for (int y = 0; y < geometry.visibleHeight(); y += 2) {
+			for (int x : new int[] {-1, geometry.width()}) {
+				BlockPos p = geometry.cell(x, y);
+				level.sendParticles(ParticleTypes.WAX_OFF, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5,
+						1, 0.2, 0.4, 0.2, 0);
+			}
+		}
 	}
 
 	// ------------------------------------------------------------------ events
@@ -117,7 +137,7 @@ public final class BoardVisuals {
 						Cell cell = board.get(x, row);
 						if (!cell.isEmpty()) {
 							burstPositions.add(geometry.cell(x, row));
-							burstLooks.add(CellMaterial.builderTheme(cell).vanillaLook());
+							burstLooks.add(theme.material(cell).vanillaLook());
 						}
 					}
 					sparkleRow(level, geometry, row);
@@ -232,6 +252,11 @@ public final class BoardVisuals {
 
 	/** Removes Blockfall entities for this board that this object doesn't own, e.g. left over from a reload. */
 	public void sweepStrays(ServerLevel level) {
+		// If the score text went missing from the world without being removed, forget it so it's remade.
+		if (scoreText != null && level.getEntity(scoreText.getUUID()) == null) {
+			scoreText = null;
+			shownText = "";
+		}
 		Set<Entity> owned = new HashSet<>(falling.parts);
 		owned.addAll(waiting.parts);
 		if (scoreText != null) {
@@ -247,7 +272,7 @@ public final class BoardVisuals {
 
 	/** Bursts a board square that is being taken away (used by the game-over crumble). */
 	public void crumble(ServerLevel level, BlockPos pos, Cell cell) {
-		burst(level, pos, CellMaterial.builderTheme(cell).vanillaLook(), 6);
+		burst(level, pos, theme.material(cell).vanillaLook(), 6);
 	}
 
 	/** A note for each countdown number, and a higher one for "go". */
@@ -264,7 +289,7 @@ public final class BoardVisuals {
 
 	private void ensureShape(ServerLevel level, ShapeDisplays displays, Shape shape, List<Pos> cells,
 			BoardGeometry geometry, double yOffset) {
-		BlockState look = CellMaterial.builderTheme(shape.cell()).vanillaLook();
+		BlockState look = theme.material(shape.cell()).vanillaLook();
 		boolean ok = displays.look == look && displays.parts.size() == cells.size()
 				&& displays.parts.stream().noneMatch(Entity::isRemoved);
 		if (ok) {

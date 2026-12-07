@@ -1,17 +1,18 @@
 package blockfall.fabric.block;
 
 import blockfall.core.BlockfallGame;
-import blockfall.core.Difficulty;
 import blockfall.fabric.block.entity.GameBaseBlockEntity;
 import blockfall.fabric.block.entity.ModBlockEntities;
 import blockfall.fabric.item.ModItems;
 import blockfall.fabric.item.RemoteLink;
+import blockfall.fabric.network.SetupNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -39,10 +40,9 @@ import org.jetbrains.annotations.Nullable;
  * beyond the base in that direction, across the player's view, so its left-to-right runs toward
  * {@code FACING.getClockWise()}, the player's right.
  *
- * <p>Right-click with a Remote: links it to this base; once linked, starts a game or shows the score.
- * Right-click with an empty hand: starts a Normal game if none is running, otherwise shows the score.
+ * <p>Right-click with a Remote: links it to this base; once linked, opens the setup menu (or shows the
+ * score while a game is running). Right-click with an empty hand: the same, without linking.
  * Sneak + right-click (empty hand or Remote): stops the game; again, puts the board away.
- * The setup menu replaces starting this way in stage 6.
  */
 public class GameBaseBlock extends BaseEntityBlock {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -95,7 +95,7 @@ public class GameBaseBlock extends BaseEntityBlock {
 			if (link == null || !link.target().equals(here)) {
 				stack.set(ModItems.REMOTE_LINK, new RemoteLink(here));
 				stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-				player.sendOverlayMessage(Component.literal("Remote linked to this Game Base. Right-click again to start."));
+				player.sendOverlayMessage(Component.literal("Remote linked to this Game Base. Right-click again to set up a game."));
 			} else {
 				startOrShowScore(serverLevel, base, player);
 			}
@@ -140,12 +140,13 @@ public class GameBaseBlock extends BaseEntityBlock {
 			BlockfallGame game = base.game();
 			player.sendOverlayMessage(Component.literal("Score " + game.score() + "   Lines " + game.lines()
 					+ "   Level " + game.level()));
-		} else if (base.isReady()) {
-			player.sendOverlayMessage(Component.literal("Ready. Get into position, then press a game key with the Remote."));
+		} else if (player instanceof ServerPlayer serverPlayer && SetupNetworking.open(serverPlayer, base)) {
+			// The setup menu opened; its Start button makes the board ready.
 		} else {
-			Component problem = base.start(level, Difficulty.NORMAL);
+			// No mod on this player's client to show the menu: use the saved settings.
+			Component problem = base.prepare(level);
 			player.sendOverlayMessage(problem != null ? problem
-					: Component.literal("Board ready on Normal. Get into position, then press a game key with the Remote."));
+					: Component.literal("Board ready. Get into position, then press a game key with the Remote."));
 		}
 	}
 }

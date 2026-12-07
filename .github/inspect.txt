@@ -1,3 +1,0 @@
-net.minecraft.world.level.block.ColorCollection
-files:assets/minecraft/models/block/(red_concrete|blue_wool|red_terracotta|lime_terracotta|light_blue_terracotta|pink_wool|coal_ore|sea_lantern|quartz_block|honeycomb_block)\.json
-files:assets/minecraft/models/block/[a-z_]*(concrete|wool|terracotta)[a-z_]*\.json

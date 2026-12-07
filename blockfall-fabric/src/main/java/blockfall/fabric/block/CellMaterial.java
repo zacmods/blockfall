@@ -9,7 +9,9 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * What a Board Cell looks like. Each value borrows a vanilla block's model, so a cell looks like
  * that block but is still a Board Cell: it drops nothing and only the game can place or remove it.
- * Themes ({@link blockfall.fabric.game.BlockTheme}) pick which of these each shape uses.
+ * Themes ({@link blockfall.fabric.game.BlockTheme}) pick which of these each shape uses. In 26.3, dyed
+ * blocks come in color collections ({@code Blocks.WOOL.pink()}); their ids, and so their models, are
+ * still the familiar ones ({@code minecraft:pink_wool}).
  */
 public enum CellMaterial implements StringRepresentable {
 	// Builder
@@ -22,32 +24,32 @@ public enum CellMaterial implements StringRepresentable {
 	QUARTZ_BLOCK(Blocks.QUARTZ_BLOCK),
 	COBBLED_DEEPSLATE(Blocks.COBBLED_DEEPSLATE),
 	// Concrete
-	RED_CONCRETE(Blocks.RED_CONCRETE),
-	LIGHT_BLUE_CONCRETE(Blocks.LIGHT_BLUE_CONCRETE),
-	LIME_CONCRETE(Blocks.LIME_CONCRETE),
-	ORANGE_CONCRETE(Blocks.ORANGE_CONCRETE),
-	YELLOW_CONCRETE(Blocks.YELLOW_CONCRETE),
-	MAGENTA_CONCRETE(Blocks.MAGENTA_CONCRETE),
-	CYAN_CONCRETE(Blocks.CYAN_CONCRETE),
-	GRAY_CONCRETE(Blocks.GRAY_CONCRETE),
+	RED_CONCRETE(Blocks.CONCRETE.red()),
+	LIGHT_BLUE_CONCRETE(Blocks.CONCRETE.lightBlue()),
+	LIME_CONCRETE(Blocks.CONCRETE.lime()),
+	ORANGE_CONCRETE(Blocks.CONCRETE.orange()),
+	YELLOW_CONCRETE(Blocks.CONCRETE.yellow()),
+	MAGENTA_CONCRETE(Blocks.CONCRETE.magenta()),
+	CYAN_CONCRETE(Blocks.CONCRETE.cyan()),
+	GRAY_CONCRETE(Blocks.CONCRETE.gray()),
 	// Wool
-	PINK_WOOL(Blocks.PINK_WOOL),
-	BLUE_WOOL(Blocks.BLUE_WOOL),
-	YELLOW_WOOL(Blocks.YELLOW_WOOL),
-	RED_WOOL(Blocks.RED_WOOL),
-	GREEN_WOOL(Blocks.GREEN_WOOL),
-	WHITE_WOOL(Blocks.WHITE_WOOL),
-	PURPLE_WOOL(Blocks.PURPLE_WOOL),
-	GRAY_WOOL(Blocks.GRAY_WOOL),
+	PINK_WOOL(Blocks.WOOL.pink()),
+	BLUE_WOOL(Blocks.WOOL.blue()),
+	YELLOW_WOOL(Blocks.WOOL.yellow()),
+	RED_WOOL(Blocks.WOOL.red()),
+	GREEN_WOOL(Blocks.WOOL.green()),
+	WHITE_WOOL(Blocks.WOOL.white()),
+	PURPLE_WOOL(Blocks.WOOL.purple()),
+	GRAY_WOOL(Blocks.WOOL.gray()),
 	// Terracotta
-	YELLOW_TERRACOTTA(Blocks.YELLOW_TERRACOTTA),
-	CYAN_TERRACOTTA(Blocks.CYAN_TERRACOTTA),
-	ORANGE_TERRACOTTA(Blocks.ORANGE_TERRACOTTA),
-	RED_TERRACOTTA(Blocks.RED_TERRACOTTA),
-	LIGHT_BLUE_TERRACOTTA(Blocks.LIGHT_BLUE_TERRACOTTA),
-	LIME_TERRACOTTA(Blocks.LIME_TERRACOTTA),
-	WHITE_TERRACOTTA(Blocks.WHITE_TERRACOTTA),
-	BROWN_TERRACOTTA(Blocks.BROWN_TERRACOTTA),
+	YELLOW_TERRACOTTA(Blocks.DYED_TERRACOTTA.yellow()),
+	CYAN_TERRACOTTA(Blocks.DYED_TERRACOTTA.cyan()),
+	ORANGE_TERRACOTTA(Blocks.DYED_TERRACOTTA.orange()),
+	RED_TERRACOTTA(Blocks.DYED_TERRACOTTA.red()),
+	LIGHT_BLUE_TERRACOTTA(Blocks.DYED_TERRACOTTA.lightBlue()),
+	LIME_TERRACOTTA(Blocks.DYED_TERRACOTTA.lime()),
+	WHITE_TERRACOTTA(Blocks.DYED_TERRACOTTA.white()),
+	BROWN_TERRACOTTA(Blocks.DYED_TERRACOTTA.brown()),
 	// Ores (cosmetic only: Board Cells drop nothing)
 	COAL_ORE(Blocks.COAL_ORE),
 	IRON_ORE(Blocks.IRON_ORE),

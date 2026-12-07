@@ -34,7 +34,7 @@ The Game Base is the one block the player places. Everything else (frame, board,
 
 - The board faces the direction the player was facing when placing the base.
 - The board stands one block beyond the base, across the player's view. Its bottom frame row is level with the base, and board column 5 is directly behind the base. It needs a clear space 12 wide and up to 27 tall (Easy), counting the frame and the 2 entry rows above it.
-- Right-clicking the base opens a setup menu: difficulty, frame style, block theme and Start. *Until stage 6, right-click starts a Normal game, or shows the score if one is running. With a Remote, the first right-click links it instead.*
+- Right-clicking the base opens a setup menu: difficulty, frame style, block theme, landing marker, and Start or Cancel. The choices are saved with the base. While a game is running, right-click shows the score instead. With a Remote, the first right-click links it.
 - **Ready, then countdown:** starting builds the board and waits, showing "Ready", so the player can walk into position first. The first game key from the linked Remote starts a 3-2-1 countdown (a note each second, "Go!" at the end), then the first shape drops in.
 - Sneak + right-click the base (empty hand or Remote) stops the game: the cells clear and the score is shown, and the frame stays. Sneak + right-click again with no game running puts the board away, leaving just the base.
 
@@ -54,7 +54,7 @@ Normal is 18 tall rather than the classic 20, and no preset uses 10 × 20 (see "
 **Frame styles**
 
 - **Full frame:** a see-through outline around the board, like a portal frame: a bottom row and two side columns. The top is open so shapes can drop in.
-- **Base only:** no side frames; the walls are marked with faint particles.
+- **Base only:** no side frames; the walls are marked with faint particles (wax-off sparkles every half second).
 - **Invisible:** nothing but the pieces, for builders who make their own frame or setting.
 
 **Safety and teardown**
@@ -83,11 +83,15 @@ Each new piece starts high in the sky and drops fast into the top of the board, 
 - **Next piece:** the next shape hangs high in the sky above the board, at the spot it will drop from. When the current piece locks, it drops in and a new one appears up there. There is no preview box beside the frame.
 - **Score, level and lines:** a text display beside the frame on the player's right, 2.5× normal size and always turned to face the viewer. With no game running it shows the last result. Four lines at once is called a **Quad**.
 - **Sounds:** a thud when a shape locks (heavier for a hard drop), a chime for line clears that rises with the number of lines, a fanfare for a Quad, the level-up sound, and an anvil at game over.
-- **Landing marker (optional, off by default):** faint particles at the corners of the cells where the piece will land. It is not a see-through copy of the piece. *Until the setup menu, switch it with `/blockfall marker on|off`.*
+- **Landing marker (optional, off by default):** faint particles at the corners of the cells where the piece will land. It is not a see-through copy of the piece. *Set in the setup menu, or with `/blockfall marker on|off`.*
 - **Game over:** the stack crumbles from the top down, cells breaking with particles and falling away, until the board is empty. The board is never filled in.
-- **Block themes:** each theme gives every shape a Minecraft material. No theme gives a shape its familiar color from other falling-block games (cyan I, yellow O, purple T and so on).
+- **Block themes:** chosen in the setup menu. Each theme gives every shape a Minecraft material. No theme gives a shape its familiar color from other falling-block games (cyan I, yellow O, purple T and so on).
   - **Builder (default):** I bricks, O prismarine bricks, T oak planks, S purpur, Z lapis block, J honeycomb block, L quartz block, rubble cobbled deepslate.
-  - **Also planned:** Concrete, Wool and Stained Glass (each with a reshuffled palette), and Ores. Every theme is cosmetic only, since cells drop nothing.
+  - **Concrete:** I red, O light blue, T lime, S orange, Z yellow, J magenta, L cyan, rubble gray.
+  - **Wool:** I pink, O blue, T yellow, S red, Z green, J white, L purple, rubble gray.
+  - **Terracotta:** I yellow, O cyan, T orange, S red, Z light blue, J lime, L white, rubble brown.
+  - **Ores:** I coal, O iron, T copper, S gold, Z redstone, J emerald, L diamond ore, rubble cobblestone. Cosmetic only, since cells drop nothing.
+  - **Not offered: Stained Glass.** A Board Cell is a solid block, so glass would render as opaque tinted squares. Terracotta took its place.
 
 ## Game rules
 
@@ -143,7 +147,7 @@ The leading choice is a Remote item that turns on dedicated game keys while it i
 
 **Remote design**
 
-- **Linking:** right-click a Game Base with the Remote to link them, like a lodestone compass. A linked Remote glints and its tooltip shows the base's position. Each Remote controls the board it is linked to, so several boards can exist at once. Right-clicking the linked base again gets the board ready, or shows the score if a game is running.
+- **Linking:** right-click a Game Base with the Remote to link them, like a lodestone compass. A linked Remote glints and its tooltip shows the base's position. Each Remote controls the board it is linked to, so several boards can exist at once. Right-clicking the linked base again opens the setup menu, or shows the score if a game is running.
 - **Active only while held:** in the main hand, with no menu open. Switching to another item restores all normal controls, and any held key is let go. While the Remote is held it can't break, hit or use anything, except right-clicking a Game Base to link.
 - **Default keys (built in stage 4):**
   - Left / Right arrow: move the piece
@@ -183,8 +187,8 @@ Build Blockfall in stages, each playable on its own, so every step can be tested
 2. **Game logic on its own:** the board grid, the 7 shapes, rotation, collision, line clears, scoring, timing and rubble (see "Game rules"), written as plain Java and unit-tested outside Minecraft. *Done Dec 5, 2026: the `blockfall-core` module, 44 unit tests.*
 3. **Board in the world:** the Board Cell and Frame blocks, and the Game Base building the frame and placing and removing cells as the game runs. Test with simple chat commands for controls. *Done Dec 6, 2026, tested in game. The falling shape is drawn with Board Cell blocks until stage 5. Games aren't saved yet: after a reload the leftover board is removed.*
 4. **Remote and keybinds:** the Remote item, linking, dedicated keys, and client-to-server packets. *Done Dec 6, 2026, tested in game. Sneak + right-click to stop was added after testing.*
-5. **Polish the look:** sky drop, smooth falling with display entities, line-clear effects, the next shape waiting in the sky, landing marker, game-over crumble, score display. *Built Dec 6, 2026; passes the server smoke test, pending in-game test.*
-6. **Setup menu:** difficulty, frame style, block theme.
+5. **Polish the look:** sky drop, smooth falling with display entities, line-clear effects, the next shape waiting in the sky, landing marker, game-over crumble, score display. *Done Dec 7, 2026, tested in game. The ready state and 3-2-1 countdown were added after testing.*
+6. **Setup menu:** difficulty, frame style, block theme. *Built Dec 7, 2026 (plus the landing marker option); passes the server smoke test, pending in-game test.*
 7. **Saving and safety:** clear-space check, teardown, removing orphaned cells, and saving a game in progress across world reloads.
 8. **Extras:** high scores, versus mode, console block, survival recipes.
 
@@ -194,7 +198,7 @@ Build Blockfall in stages, each playable on its own, so every step can be tested
 
 - [x] Target Minecraft version and Fabric API version: Java Edition 26.3, Fabric API 0.169.0+26.3
 - [ ] Survival or creative: does the Game Base cost something to craft, and do good scores give rewards?
-- [x] Default block theme, and which themes to offer: Builder by default; Concrete, Wool, Stained Glass and Ores planned (see "Block themes")
+- [x] Default block theme, and which themes to offer: Builder by default; Concrete, Wool, Terracotta and Ores (see "Block themes")
 - [ ] Final default key layout after playtesting
 - [ ] Whether other players can watch, and see the score
 - [x] Remote range limit: 64 blocks

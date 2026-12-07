@@ -71,10 +71,13 @@ public final class BlockfallCommands {
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> control(String name, Input input) {
-		return Commands.literal(name).executes(c -> withBase(c, base -> {
-			base.tap(input);
-			return null; // no chat spam for moves
-		}));
+		return Commands.literal(name).executes(c -> {
+			ServerPlayer player = c.getSource().getPlayerOrException();
+			return withBase(c, base -> {
+				base.tap(input, player);
+				return null; // no chat spam for moves
+			});
+		});
 	}
 
 	/** {@code difficulty} null means the base's saved setting. */

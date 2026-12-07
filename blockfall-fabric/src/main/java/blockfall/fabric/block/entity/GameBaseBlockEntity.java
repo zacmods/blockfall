@@ -8,6 +8,8 @@ import blockfall.core.GameEvent;
 import blockfall.core.GameRules;
 import blockfall.core.GameSettings;
 import blockfall.core.Input;
+import blockfall.core.Rewards;
+import blockfall.core.HighScores;
 import blockfall.fabric.Blockfall;
 import blockfall.fabric.block.BoardCellBlock;
 import blockfall.fabric.block.CellMaterial;
@@ -30,6 +32,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -85,6 +89,14 @@ public class GameBaseBlockEntity extends BlockEntity {
 	private int countdown = -1;
 	private static final int COUNTDOWN_TICKS = 60;
 	private static final String RESUME_NOTE = "Paused\nPress a game key\nto continue";
+	/** This board's best games. Saved. */
+	private HighScores highScores = new HighScores();
+	/** Who is playing the current game (the player whose key started it), for rewards and the high-score table. */
+	@Nullable
+	private UUID playerId;
+	private String playerName = "?";
+	/** Quads in the current game, for rewards. */
+	private int quads;
 	/** Set while a game is held (after a reload, or when its area unloaded), waiting for a key to carry on. */
 	private boolean resumePending;
 	private static final String READY_TEXT = "Ready\n\nPress a game key\nwith the Remote\nto start";
@@ -217,6 +229,10 @@ public class GameBaseBlockEntity extends BlockEntity {
 				readyDifficulty = null;
 				game = BlockfallGame.create(difficulty, level.getRandom().nextLong());
 				game.start();
+				quads = 0;
+				visuals.setGameHeader(playerName);
+				messageNearby(level, Component.literal(playerName + " started a game of Blockfall ("
+						+ BoardSettings.difficultyLabel(difficulty) + ")."));
 			}
 			return;
 		}
@@ -251,6 +267,9 @@ public class GameBaseBlockEntity extends BlockEntity {
 	private boolean handleEvent(ServerLevel level, GameEvent event) {
 		switch (event) {
 			case GameEvent.LinesCleared cleared -> {
+				if (cleared.isQuad()) {
+					quads++;
+				}
 				String text = cleared.isQuad()
 						? "Quad! +" + cleared.points()
 						: cleared.count() + (cleared.count() == 1 ? " line" : " lines") + " +" + cleared.points();
@@ -258,15 +277,73 @@ public class GameBaseBlockEntity extends BlockEntity {
 			}
 			case GameEvent.LevelUp up -> overlayNearby(level, Component.literal("Level " + up.level()));
 			case GameEvent.GameOver over -> {
-				String what = over.reason() == GameEvent.Reason.STOPPED ? "game stopped" : "game over";
-				messageNearby(level, Component.literal("Blockfall " + what + ": score " + over.score()
-						+ ", " + over.lines() + " lines, level " + over.level() + "."));
+				String what = over.reason() == GameEvent.Reason.STOPPED ? "stopped" : "game over";
+				messageNearby(level, Component.literal("Blockfall " + what + ": " + playerName + " scored " + over.score()
+						+ " (" + over.lines() + " lines, level " + over.level() + ")."));
+				finishGame(level, over);
 				return true;
 			}
 			default -> {
 			}
 		}
 		return false;
+	}
+
+	/** High score table and rewards for a game that just ended. */
+	private void finishGame(ServerLevel level, GameEvent.GameOver over) {
+		int place = highScores.submit(new HighScores.Entry(playerName, over.score(), over.lines(), builtDifficulty()));
+		if (place == 1) {
+			messageNearby(level, Component.literal("New Blockfall high score on this board: " + playerName + ", " + over.score() + "!"));
+			visuals.celebrate(level, geometry(builtHeight));
+		} else if (place > 1) {
+			messageNearby(level, Component.literal(playerName + " made #" + place + " on this board's high scores."));
+		}
+		visuals.setIdleText((over.reason() == GameEvent.Reason.STOPPED ? "Stopped" : "Game over")
+				+ "\n" + playerName + "  " + over.score() + "\nLines " + over.lines() + "   Level " + over.level()
+				+ highScoreText());
+
+		Rewards rewards = Rewards.forGame(over.lines(), quads);
+		Player player = playerId == null ? null : level.getPlayerByUUID(playerId);
+		if (!rewards.isEmpty() && player instanceof ServerPlayer winner
+				&& winner.blockPosition().distSqr(worldPosition) <= (double) RANGE * RANGE) {
+			winner.giveExperiencePoints(rewards.experience());
+			if (rewards.emeralds() > 0) {
+				ItemStack emeralds = new ItemStack(Items.EMERALD, rewards.emeralds());
+				if (!winner.getInventory().add(emeralds)) {
+					winner.drop(emeralds, false);
+				}
+			}
+			winner.sendSystemMessage(Component.literal("Blockfall rewards: " + rewards.experience() + " experience"
+					+ (rewards.emeralds() > 0 ? " and " + rewards.emeralds() + (rewards.emeralds() == 1 ? " emerald" : " emeralds") : "")
+					+ "."));
+		}
+		setChanged();
+	}
+
+	/** The high-score table as display lines, starting with a blank line; empty if there are none. */
+	private String highScoreText() {
+		if (highScores.isEmpty()) {
+			return "";
+		}
+		StringBuilder b = new StringBuilder("\n\nHigh scores");
+		int i = 1;
+		for (HighScores.Entry e : highScores.entries()) {
+			b.append("\n").append(i++).append(". ").append(e.player()).append("  ").append(e.score());
+		}
+		return b.toString();
+	}
+
+	private Difficulty builtDifficulty() {
+		for (Difficulty d : Difficulty.values()) {
+			if (d.height() == builtHeight) {
+				return d;
+			}
+		}
+		return settings.difficulty();
+	}
+
+	public HighScores highScores() {
+		return highScores;
 	}
 
 	// ------------------------------------------------------------------ controls
@@ -346,7 +423,7 @@ public class GameBaseBlockEntity extends BlockEntity {
 		game = null;
 		readyDifficulty = difficulty;
 		countdown = -1;
-		visuals.setIdleText(READY_TEXT);
+		visuals.setIdleText(READY_TEXT + highScoreText());
 		releaseSoftDropAfterTick = false;
 		controller = null;
 		return null;
@@ -368,8 +445,20 @@ public class GameBaseBlockEntity extends BlockEntity {
 	}
 
 	/** The first game key: start the 3-2-1 countdown. */
-	private void beginCountdown() {
-		if ((readyDifficulty != null || (game != null && resumePending)) && countdown < 0) {
+	/** {@code starter} is who pressed the key; they become the player of a new game. */
+	private void beginCountdown(@Nullable ServerPlayer starter) {
+		if (countdown >= 0) {
+			return;
+		}
+		if (readyDifficulty != null) {
+			playerId = starter == null ? null : starter.getUUID();
+			playerName = starter == null ? "?" : starter.getName().getString();
+			countdown = COUNTDOWN_TICKS;
+		} else if (game != null && resumePending) {
+			if (playerId == null && starter != null) {
+				playerId = starter.getUUID();
+				playerName = starter.getName().getString();
+			}
 			countdown = COUNTDOWN_TICKS;
 		}
 	}
@@ -401,7 +490,7 @@ public class GameBaseBlockEntity extends BlockEntity {
 	public void remoteInput(ServerPlayer player, Input input, boolean pressed) {
 		if (game == null || resumePending) {
 			if (pressed) {
-				beginCountdown();
+				beginCountdown(player);
 			}
 			return;
 		}
@@ -431,8 +520,13 @@ public class GameBaseBlockEntity extends BlockEntity {
 
 	/** A single tap of a control, as the chat commands send it. */
 	public void tap(Input input) {
+		tap(input, null);
+	}
+
+	/** A single tap from a command; {@code player} is who typed it, if anyone. */
+	public void tap(Input input, @Nullable ServerPlayer player) {
 		if (game == null || resumePending) {
-			beginCountdown();
+			beginCountdown(player);
 			return;
 		}
 		if (game.isPaused()) {
@@ -635,6 +729,14 @@ public class GameBaseBlockEntity extends BlockEntity {
 			output.putString("game", game.save());
 		}
 		output.putBoolean("ready", readyDifficulty != null);
+		output.putString("high_scores", highScores.save());
+		if (game != null && !game.isOver()) {
+			output.putString("player_name", playerName);
+			if (playerId != null) {
+				output.putString("player_id", playerId.toString());
+			}
+			output.putInt("quads", quads);
+		}
 		super.saveAdditional(output);
 	}
 
@@ -648,6 +750,16 @@ public class GameBaseBlockEntity extends BlockEntity {
 		game = null;
 		resumePending = false;
 		readyDifficulty = null;
+		highScores = HighScores.load(input.getStringOr("high_scores", ""));
+		playerName = input.getStringOr("player_name", "?");
+		quads = input.getIntOr("quads", 0);
+		try {
+			String id = input.getStringOr("player_id", "");
+			playerId = id.isEmpty() ? null : UUID.fromString(id);
+		} catch (IllegalArgumentException e) {
+			playerId = null;
+		}
+		visuals.setGameHeader(playerName);
 		String saved = input.getStringOr("game", "");
 		if (!saved.isEmpty() && builtHeight > 0) {
 			try {
@@ -659,7 +771,9 @@ public class GameBaseBlockEntity extends BlockEntity {
 			}
 		} else if (input.getBooleanOr("ready", false) && builtHeight > 0) {
 			readyDifficulty = settings.difficulty();
-			visuals.setIdleText(READY_TEXT);
+			visuals.setIdleText(READY_TEXT + highScoreText());
+		} else if (builtHeight > 0) {
+			visuals.setIdleText("Blockfall" + highScoreText());
 		}
 	}
 }

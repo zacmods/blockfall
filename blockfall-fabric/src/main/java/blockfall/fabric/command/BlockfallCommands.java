@@ -91,7 +91,8 @@ public final class BlockfallCommands {
 			return 0;
 		}
 		String name = difficulty.name().charAt(0) + difficulty.name().substring(1).toLowerCase();
-		context.getSource().sendSuccess(() -> Component.literal("Blockfall started on " + name + "."), false);
+		context.getSource().sendSuccess(() -> Component.literal("Board ready on " + name
+				+ ". Press a game key with the Remote (or any move command) to start."), false);
 		return Command.SINGLE_SUCCESS;
 	}
 

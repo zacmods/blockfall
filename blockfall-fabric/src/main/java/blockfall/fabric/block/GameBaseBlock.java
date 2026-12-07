@@ -121,7 +121,10 @@ public class GameBaseBlock extends BaseEntityBlock {
 	 * with no game running, takes the frame down too.
 	 */
 	public static void stopOrPutAway(ServerLevel level, GameBaseBlockEntity base, Player player) {
-		if (base.isRunning()) {
+		if (base.isReady()) {
+			base.stop();
+			player.sendOverlayMessage(Component.literal("Start cancelled. Sneak and right-click again to put the board away."));
+		} else if (base.isRunning()) {
 			base.stop();
 			player.sendOverlayMessage(Component.literal("Game stopped. Sneak and right-click again to put the board away."));
 		} else if (base.hasBoard()) {
@@ -137,10 +140,12 @@ public class GameBaseBlock extends BaseEntityBlock {
 			BlockfallGame game = base.game();
 			player.sendOverlayMessage(Component.literal("Score " + game.score() + "   Lines " + game.lines()
 					+ "   Level " + game.level()));
+		} else if (base.isReady()) {
+			player.sendOverlayMessage(Component.literal("Ready. Get into position, then press a game key with the Remote."));
 		} else {
 			Component problem = base.start(level, Difficulty.NORMAL);
 			player.sendOverlayMessage(problem != null ? problem
-					: Component.literal("Blockfall started on Normal."));
+					: Component.literal("Board ready on Normal. Get into position, then press a game key with the Remote."));
 		}
 	}
 }

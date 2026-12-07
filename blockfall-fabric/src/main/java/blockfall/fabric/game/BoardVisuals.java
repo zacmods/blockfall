@@ -250,6 +250,12 @@ public final class BoardVisuals {
 		burst(level, pos, CellMaterial.builderTheme(cell).vanillaLook(), 6);
 	}
 
+	/** A note for each countdown number, and a higher one for "go". */
+	public void countdownSound(ServerLevel level, BoardGeometry geometry, boolean go) {
+		BlockPos at = geometry.cell(geometry.width() / 2, geometry.visibleHeight() / 2);
+		level.playSound(null, at, SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.BLOCKS, 1.5f, go ? 2.0f : 1.0f);
+	}
+
 	public void crumbleSound(ServerLevel level, BlockPos pos) {
 		play(level, pos, SoundEvents.DEEPSLATE_BREAK, 0.8f, 1.0f);
 	}

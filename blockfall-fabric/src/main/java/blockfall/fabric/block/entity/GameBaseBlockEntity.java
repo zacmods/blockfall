@@ -70,6 +70,13 @@ public class GameBaseBlockEntity extends BlockEntity {
 	@Nullable
 	private Board crumbleBoard;
 	private int crumbleTimer;
+	/** Set while the board is ready and waiting for the first game key. */
+	@Nullable
+	private Difficulty readyDifficulty;
+	/** Ticks left in the 3-2-1 countdown, or -1 when not counting down. */
+	private int countdown = -1;
+	private static final int COUNTDOWN_TICKS = 60;
+	private static final String READY_TEXT = "Ready\n\nPress a game key\nwith the Remote\nto start";
 
 	public GameBaseBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlockEntities.GAME_BASE, pos, state);
@@ -100,6 +107,10 @@ public class GameBaseBlockEntity extends BlockEntity {
 		}
 		if (game == null) {
 			if (builtHeight > 0) {
+				tickCountdown(level);
+				if (game != null) {
+					return; // just started; it draws from the next tick
+				}
 				tickCrumble(level);
 				drawPlayfield(level);
 				visuals.update(level, geometry(builtHeight), null);
@@ -133,6 +144,31 @@ public class GameBaseBlockEntity extends BlockEntity {
 			frameCheckTimer = FRAME_CHECK_INTERVAL;
 			drawFrame(level);
 		}
+	}
+
+	/** 3, 2, 1, go: a second each, shown on the score text and the action bar, with a note each second. */
+	private void tickCountdown(ServerLevel level) {
+		if (countdown < 0 || readyDifficulty == null) {
+			return;
+		}
+		BoardGeometry geometry = geometry(builtHeight);
+		if (countdown % 20 == 0 && countdown > 0) {
+			String number = String.valueOf(countdown / 20);
+			visuals.setIdleText(number);
+			overlayNearby(level, Component.literal(number));
+			visuals.countdownSound(level, geometry, false);
+		}
+		if (countdown == 0) {
+			Difficulty difficulty = readyDifficulty;
+			readyDifficulty = null;
+			countdown = -1;
+			overlayNearby(level, Component.literal("Go!"));
+			visuals.countdownSound(level, geometry, true);
+			game = BlockfallGame.create(difficulty, level.getRandom().nextLong());
+			game.start();
+			return;
+		}
+		countdown--;
 	}
 
 	/** Game-over effect: the stack breaks away from the top, one row every couple of ticks. */
@@ -211,6 +247,9 @@ public class GameBaseBlockEntity extends BlockEntity {
 		if (isRunning()) {
 			return Component.literal("A game is already running on this board. Use /blockfall stop first.");
 		}
+		if (countdown >= 0) {
+			return Component.literal("The game is about to start.");
+		}
 		if (builtHeight != difficulty.height()) {
 			if (builtHeight > 0) {
 				tearDown(level);
@@ -225,17 +264,37 @@ public class GameBaseBlockEntity extends BlockEntity {
 			frameCheckTimer = 0;
 			drawFrame(level);
 		}
+		// The board waits for the player to get into position: the first game key starts a countdown.
 		crumbleBoard = null;
-		game = BlockfallGame.create(difficulty, level.getRandom().nextLong());
-		game.start();
+		game = null;
+		readyDifficulty = difficulty;
+		countdown = -1;
+		visuals.setIdleText(READY_TEXT);
 		releaseSoftDropAfterTick = false;
 		controller = null;
 		return null;
 	}
 
+	/** True while the board is built and waiting for the first game key, or counting down. */
+	public boolean isReady() {
+		return readyDifficulty != null;
+	}
+
+	/** The first game key: start the 3-2-1 countdown. */
+	private void beginCountdown() {
+		if (readyDifficulty != null && countdown < 0) {
+			countdown = COUNTDOWN_TICKS;
+		}
+	}
+
+	/** Ends a running game, or cancels a board that is ready or counting down. */
 	public void stop() {
 		if (game != null) {
 			game.stop();
+		} else if (readyDifficulty != null) {
+			readyDifficulty = null;
+			countdown = -1;
+			visuals.setIdleText("Blockfall");
 		}
 	}
 
@@ -251,6 +310,9 @@ public class GameBaseBlockEntity extends BlockEntity {
 	 */
 	public void remoteInput(ServerPlayer player, Input input, boolean pressed) {
 		if (game == null) {
+			if (pressed) {
+				beginCountdown();
+			}
 			return;
 		}
 		controller = player.getUUID();
@@ -279,7 +341,11 @@ public class GameBaseBlockEntity extends BlockEntity {
 
 	/** A single tap of a control, as the chat commands send it. */
 	public void tap(Input input) {
-		if (game == null || game.isPaused()) {
+		if (game == null) {
+			beginCountdown();
+			return;
+		}
+		if (game.isPaused()) {
 			return;
 		}
 		if (input == Input.SOFT_DROP) {
@@ -387,6 +453,8 @@ public class GameBaseBlockEntity extends BlockEntity {
 		}
 		builtHeight = 0;
 		game = null;
+		readyDifficulty = null;
+		countdown = -1;
 		crumbleBoard = null;
 		visuals.removeAll();
 		visuals.sweepStrays(level);

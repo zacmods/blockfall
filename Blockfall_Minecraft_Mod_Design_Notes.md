@@ -35,6 +35,7 @@ The Game Base is the one block the player places. Everything else (frame, board,
 - The board faces the direction the player was facing when placing the base.
 - The board stands one block beyond the base, across the player's view. Its bottom frame row is level with the base, and board column 5 is directly behind the base. It needs a clear space 12 wide and up to 27 tall (Easy), counting the frame and the 2 entry rows above it.
 - Right-clicking the base opens a setup menu: difficulty, frame style, block theme and Start. *Until stage 6, right-click starts a Normal game, or shows the score if one is running. With a Remote, the first right-click links it instead.*
+- **Ready, then countdown:** starting builds the board and waits, showing "Ready", so the player can walk into position first. The first game key from the linked Remote starts a 3-2-1 countdown (a note each second, "Go!" at the end), then the first shape drops in.
 - Sneak + right-click the base (empty hand or Remote) stops the game: the cells clear and the score is shown, and the frame stays. Sneak + right-click again with no game running puts the board away, leaving just the base.
 
 **Height by difficulty**
@@ -142,7 +143,7 @@ The leading choice is a Remote item that turns on dedicated game keys while it i
 
 **Remote design**
 
-- **Linking:** right-click a Game Base with the Remote to link them, like a lodestone compass. A linked Remote glints and its tooltip shows the base's position. Each Remote controls the board it is linked to, so several boards can exist at once. Right-clicking the linked base again starts a game, or shows the score if one is running.
+- **Linking:** right-click a Game Base with the Remote to link them, like a lodestone compass. A linked Remote glints and its tooltip shows the base's position. Each Remote controls the board it is linked to, so several boards can exist at once. Right-clicking the linked base again gets the board ready, or shows the score if a game is running.
 - **Active only while held:** in the main hand, with no menu open. Switching to another item restores all normal controls, and any held key is let go. While the Remote is held it can't break, hit or use anything, except right-clicking a Game Base to link.
 - **Default keys (built in stage 4):**
   - Left / Right arrow: move the piece

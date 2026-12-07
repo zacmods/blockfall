@@ -137,6 +137,25 @@ In *Tetris Holding v. Xio Interactive* (D.N.J. 2012), a court found that a clone
 | Rotation system | Blockfall's own simple turns and kicks | Changed |
 | 7 four-block shapes, falling, line clears, levels | Kept | Kept: these are the game itself |
 
+## Survival
+
+**Recipes** (unlocked in the recipe book once you carry redstone):
+
+- **Game Base:** iron ingot, glass, iron ingot / redstone, note block, redstone / three smooth stone.
+- **Remote:** redstone torch on top / stone button, iron ingot, stone button / iron ingot at the bottom.
+
+**Rewards** go to the player whose key started the game, if they are within 64 blocks when it ends:
+
+| Earned by | Reward |
+| --- | --- |
+| Each line cleared | 3 experience |
+| Each Quad | 10 more experience |
+| Every 20 lines | 1 emerald |
+
+A game that clears no lines earns nothing, so rewards come from skill, not time. The board itself is never a source of blocks.
+
+**High scores:** each board keeps its top 5 (player, score, lines, difficulty), saved with the base and shown on its display between games. A new best gets totem sparkles, fireworks particles and a fanfare, and nearby players see it in chat.
+
 ## Controls
 
 The leading choice is a Remote item that turns on dedicated game keys while it is held. This lets the player move freely while playing, which a seated console can't.
@@ -191,25 +210,25 @@ Build Blockfall in stages, each playable on its own, so every step can be tested
 4. **Remote and keybinds:** the Remote item, linking, dedicated keys, and client-to-server packets. *Done Dec 6, 2026, tested in game. Sneak + right-click to stop was added after testing.*
 5. **Polish the look:** sky drop, smooth falling with display entities, line-clear effects, the next shape waiting in the sky, landing marker, game-over crumble, score display. *Done Dec 7, 2026, tested in game. The ready state and 3-2-1 countdown were added after testing.*
 6. **Setup menu:** difficulty, frame style, block theme. *Done Dec 7, 2026 (plus the landing marker option), tested in game.*
-7. **Saving and safety:** clear-space check, teardown, removing orphaned cells, and saving a game in progress across world reloads. *Built Dec 7, 2026, also with push-out and a safe pause for partly unloaded boards; passes a two-run server smoke test (play and save, then restart and check), pending in-game test.*
-8. **Extras:** high scores, versus mode, console block, survival recipes.
+7. **Saving and safety:** clear-space check, teardown, removing orphaned cells, and saving a game in progress across world reloads. *Done Dec 7, 2026, also with push-out and a safe pause for partly unloaded boards.*
+8. **Extras:** high scores, versus mode, console block, survival recipes. *Survival recipes, rewards, per-board high scores and spectator info built Dec 7, 2026; versus mode and the console block still to come.*
 
 ## Open decisions and future ideas
 
 **Decisions still open**
 
 - [x] Target Minecraft version and Fabric API version: Java Edition 26.3, Fabric API 0.169.0+26.3
-- [ ] Survival or creative: does the Game Base cost something to craft, and do good scores give rewards?
+- [x] Survival or creative: both. The Game Base and Remote are craftable, and finished games give rewards (see "Survival").
 - [x] Default block theme, and which themes to offer: Builder by default; Concrete, Wool, Terracotta and Ores (see "Block themes")
 - [ ] Final default key layout after playtesting
-- [ ] Whether other players can watch, and see the score
+- [x] Whether other players can watch, and see the score: yes. The board, shapes and score display are vanilla blocks and entities everyone sees; the display shows who is playing, and nearby players get chat messages when a game starts and ends.
 - [x] Remote range limit: 64 blocks
 
 **Future ideas**
 
 - **Versus mode:** two boards side by side; clearing lines sends rubble rows to the opponent (rules under "Game rules").
 - **Inventory pieces:** the player loads the base with blocks, and those are what fall. Cleared lines, and whatever is left when the game ends, come back as items: exactly what was loaded, never more.
-- **High-score table** per world, shown on the frame.
+- **High-score table** per world. *Built per board instead (top 5 on each board's display); a world-wide table could come later.*
 - **Arcade console block** as a cosmetic control station.
 - **Custom board sizes** beyond the difficulty presets.
 

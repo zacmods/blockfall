@@ -8,6 +8,7 @@ import blockfall.core.GameEvent;
 import blockfall.core.GameRules;
 import blockfall.core.GameSettings;
 import blockfall.core.Input;
+import blockfall.fabric.Blockfall;
 import blockfall.fabric.block.BoardCellBlock;
 import blockfall.fabric.block.CellMaterial;
 import blockfall.fabric.block.GameBaseBlock;
@@ -23,9 +24,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -34,6 +37,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -80,6 +84,9 @@ public class GameBaseBlockEntity extends BlockEntity {
 	/** Ticks left in the 3-2-1 countdown, or -1 when not counting down. */
 	private int countdown = -1;
 	private static final int COUNTDOWN_TICKS = 60;
+	private static final String RESUME_NOTE = "Paused\nPress a game key\nto continue";
+	/** Set while a game is held (after a reload, or when its area unloaded), waiting for a key to carry on. */
+	private boolean resumePending;
 	private static final String READY_TEXT = "Ready\n\nPress a game key\nwith the Remote\nto start";
 
 	public GameBaseBlockEntity(BlockPos pos, BlockState state) {
@@ -99,29 +106,38 @@ public class GameBaseBlockEntity extends BlockEntity {
 		if (firstTick) {
 			firstTick = false;
 			LoadedBases.add(this);
-			if (game == null && builtHeight > 0) {
-				// Loaded from disk with a board but no game (games aren't saved until stage 7).
-				tearDown(level);
-			}
 		}
 		if (--straySweepTimer <= 0) {
 			// Display entities saved with the chunk before a reload; they load a little after the base.
 			straySweepTimer = STRAY_SWEEP_INTERVAL;
 			visuals.sweepStrays(level);
 		}
-		if (builtHeight > 0 && settings.frame() == FrameStyle.BASE_ONLY) {
-			visuals.markSideWalls(level, geometry(builtHeight));
+		if (builtHeight == 0) {
+			return;
 		}
-		if (game == null) {
-			if (builtHeight > 0) {
-				tickCountdown(level);
-				if (game != null) {
-					return; // just started; it draws from the next tick
-				}
-				tickCrumble(level);
-				drawPlayfield(level);
-				visuals.update(level, geometry(builtHeight), null);
+		if (!boardLoaded(level)) {
+			// Part of the board's area isn't loaded (it can span two chunks). Touch nothing, and hold
+			// the game until the player comes back and presses a key.
+			if (game != null && !game.isOver() && !resumePending) {
+				holdForResume();
 			}
+			countdown = -1;
+			return;
+		}
+		BoardGeometry geometry = geometry(builtHeight);
+		if (settings.frame() == FrameStyle.BASE_ONLY) {
+			visuals.markSideWalls(level, geometry);
+		}
+		if (--frameCheckTimer <= 0) {
+			frameCheckTimer = FRAME_CHECK_INTERVAL;
+			drawFrame(level);
+		}
+		tickCountdown(level);
+
+		if (game == null) {
+			tickCrumble(level);
+			drawPlayfield(level);
+			visuals.update(level, geometry, null);
 			return;
 		}
 
@@ -132,7 +148,6 @@ public class GameBaseBlockEntity extends BlockEntity {
 			releaseSoftDropAfterTick = false;
 		}
 
-		BoardGeometry geometry = geometry(builtHeight);
 		boolean over = false;
 		for (GameEvent event : game.drainEvents()) {
 			visuals.onEvent(level, geometry, game, event);
@@ -143,36 +158,66 @@ public class GameBaseBlockEntity extends BlockEntity {
 			crumbleBoard = game.board();
 			crumbleTimer = 0;
 			game = null;
+			resumePending = false;
 		}
 
 		drawPlayfield(level);
 		visuals.update(level, geometry, game);
-		if (--frameCheckTimer <= 0) {
-			frameCheckTimer = FRAME_CHECK_INTERVAL;
-			drawFrame(level);
-		}
+		// The game changes every tick: make sure the newest state is what gets saved with the chunk.
+		setChanged();
 	}
 
-	/** 3, 2, 1, go: a second each, shown on the score text and the action bar, with a note each second. */
+	/** True when every chunk the board, its sky and its score text use is loaded. */
+	private boolean boardLoaded(ServerLevel level) {
+		BoardGeometry g = geometry(builtHeight);
+		return level.isLoaded(g.cell(-1, -1)) && level.isLoaded(g.cell(g.width() + 2, -1));
+	}
+
+	/** Pauses the game until the next game key, which starts a countdown and then carries on. */
+	private void holdForResume() {
+		if (game != null) {
+			game.setPaused(true);
+			game.releaseAll();
+		}
+		resumePending = true;
+		countdown = -1;
+		visuals.setNote(RESUME_NOTE);
+		controller = null;
+	}
+
+	/**
+	 * 3, 2, 1, go: a second each, shown on the score text and the action bar, with a note each second.
+	 * Used both to start a new game and to carry on with a held (e.g. reloaded) one.
+	 */
 	private void tickCountdown(ServerLevel level) {
-		if (countdown < 0 || readyDifficulty == null) {
+		if (countdown < 0) {
 			return;
 		}
 		BoardGeometry geometry = geometry(builtHeight);
 		if (countdown % 20 == 0 && countdown > 0) {
 			String number = String.valueOf(countdown / 20);
-			visuals.setIdleText(number);
+			if (game == null) {
+				visuals.setIdleText(number);
+			} else {
+				visuals.setNote(number);
+			}
 			overlayNearby(level, Component.literal(number));
 			visuals.countdownSound(level, geometry, false);
 		}
 		if (countdown == 0) {
-			Difficulty difficulty = readyDifficulty;
-			readyDifficulty = null;
 			countdown = -1;
 			overlayNearby(level, Component.literal("Go!"));
 			visuals.countdownSound(level, geometry, true);
-			game = BlockfallGame.create(difficulty, level.getRandom().nextLong());
-			game.start();
+			if (game != null && resumePending) {
+				resumePending = false;
+				visuals.setNote(null);
+				game.setPaused(false);
+			} else if (readyDifficulty != null) {
+				Difficulty difficulty = readyDifficulty;
+				readyDifficulty = null;
+				game = BlockfallGame.create(difficulty, level.getRandom().nextLong());
+				game.start();
+			}
 			return;
 		}
 		countdown--;
@@ -312,9 +357,19 @@ public class GameBaseBlockEntity extends BlockEntity {
 		return readyDifficulty != null;
 	}
 
+	/** True while a game is held, waiting for a key to carry on (e.g. after a reload). */
+	public boolean isWaitingToResume() {
+		return game != null && resumePending;
+	}
+
+	/** True if this base's board (frame, playfield or entry rows) uses that position. */
+	public boolean owns(BlockPos pos) {
+		return builtHeight > 0 && geometry(builtHeight).footprint().contains(pos);
+	}
+
 	/** The first game key: start the 3-2-1 countdown. */
 	private void beginCountdown() {
-		if (readyDifficulty != null && countdown < 0) {
+		if ((readyDifficulty != null || (game != null && resumePending)) && countdown < 0) {
 			countdown = COUNTDOWN_TICKS;
 		}
 	}
@@ -323,6 +378,9 @@ public class GameBaseBlockEntity extends BlockEntity {
 	public void stop() {
 		if (game != null) {
 			game.stop();
+			resumePending = false;
+			countdown = -1;
+			visuals.setNote(null);
 		} else if (readyDifficulty != null) {
 			readyDifficulty = null;
 			countdown = -1;
@@ -341,7 +399,7 @@ public class GameBaseBlockEntity extends BlockEntity {
 	 * holds a Remote linked to this base and is in range.
 	 */
 	public void remoteInput(ServerPlayer player, Input input, boolean pressed) {
-		if (game == null) {
+		if (game == null || resumePending) {
 			if (pressed) {
 				beginCountdown();
 			}
@@ -373,7 +431,7 @@ public class GameBaseBlockEntity extends BlockEntity {
 
 	/** A single tap of a control, as the chat commands send it. */
 	public void tap(Input input) {
-		if (game == null) {
+		if (game == null || resumePending) {
 			beginCountdown();
 			return;
 		}
@@ -465,21 +523,38 @@ public class GameBaseBlockEntity extends BlockEntity {
 				} else {
 					wanted = Blocks.AIR.defaultBlockState();
 				}
-				setSquare(level, geometry.cell(x, y), wanted);
+				setSquare(level, geometry.cell(x, y), wanted, geometry.facing().getOpposite());
 			}
 		}
 	}
 
-	private static void setSquare(ServerLevel level, BlockPos p, BlockState wanted) {
+	private static void setSquare(ServerLevel level, BlockPos p, BlockState wanted, Direction front) {
 		BlockState current = level.getBlockState(p);
 		if (current == wanted) {
 			return;
+		}
+		if (!wanted.isAir()) {
+			pushOut(level, p, front);
 		}
 		if (!current.isAir() && !current.is(ModBlocks.BOARD_CELL)) {
 			// Something else got into the playfield. Break it so it drops, rather than deleting it.
 			level.destroyBlock(p, true);
 		}
 		level.setBlock(p, wanted, Block.UPDATE_ALL);
+	}
+
+	/**
+	 * Moves anyone standing where a cell is about to appear to the front of the board (the side the
+	 * player faces it from), climbing a block or two if that spot is taken, so nobody gets stuck inside.
+	 */
+	private static void pushOut(ServerLevel level, BlockPos p, Direction front) {
+		for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(p))) {
+			BlockPos out = p.relative(front);
+			for (int up = 0; up < 3 && !level.getBlockState(out).isAir(); up++) {
+				out = out.above();
+			}
+			entity.teleportTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5);
+		}
 	}
 
 	/** Removes the frame and every cell, leaving air, and forgets the board. */
@@ -494,9 +569,11 @@ public class GameBaseBlockEntity extends BlockEntity {
 		}
 		builtHeight = 0;
 		game = null;
+		resumePending = false;
 		readyDifficulty = null;
 		countdown = -1;
 		crumbleBoard = null;
+		visuals.setNote(null);
 		visuals.removeAll();
 		visuals.sweepStrays(level);
 		setChanged();
@@ -554,6 +631,10 @@ public class GameBaseBlockEntity extends BlockEntity {
 	protected void saveAdditional(ValueOutput output) {
 		output.putInt("built_height", builtHeight);
 		settings.save(output);
+		if (game != null && !game.isOver()) {
+			output.putString("game", game.save());
+		}
+		output.putBoolean("ready", readyDifficulty != null);
 		super.saveAdditional(output);
 	}
 
@@ -564,5 +645,21 @@ public class GameBaseBlockEntity extends BlockEntity {
 		settings = BoardSettings.load(input);
 		visuals.setTheme(settings.theme());
 		visuals.setMarkerEnabled(settings.landingMarker());
+		game = null;
+		resumePending = false;
+		readyDifficulty = null;
+		String saved = input.getStringOr("game", "");
+		if (!saved.isEmpty() && builtHeight > 0) {
+			try {
+				game = BlockfallGame.load(saved);
+				holdForResume();
+			} catch (IllegalArgumentException e) {
+				Blockfall.LOGGER.warn("Couldn't load the Blockfall game at {}: {}", worldPosition.toShortString(), e.getMessage());
+				game = null;
+			}
+		} else if (input.getBooleanOr("ready", false) && builtHeight > 0) {
+			readyDifficulty = settings.difficulty();
+			visuals.setIdleText(READY_TEXT);
+		}
 	}
 }

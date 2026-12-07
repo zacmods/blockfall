@@ -4,7 +4,9 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -401,6 +403,162 @@ public final class BlockfallGame {
         piece = null;
         releaseAll();
         events.add(new GameEvent.GameOver(reason, score, lines, level));
+    }
+
+    // ------------------------------------------------------------------ saving
+
+    private static final String SAVE_VERSION = "1";
+
+    /**
+     * The whole game as one line of text, for saving with the world. Held keys aren't saved: a loaded
+     * game starts with every key up. Only games using the standard {@link DoubleBagRandomizer} can be
+     * saved, since the shape order has to carry on exactly.
+     */
+    public String save() {
+        if (!(source instanceof DoubleBagRandomizer bag)) {
+            throw new IllegalStateException("Only games using DoubleBagRandomizer can be saved");
+        }
+        StringBuilder b = new StringBuilder();
+        put(b, "v", SAVE_VERSION);
+        put(b, "h", settings.height());
+        put(b, "start", settings.startLevel());
+        put(b, "phase", phase.name());
+        put(b, "paused", paused ? 1 : 0);
+        put(b, "timer", timer);
+        put(b, "gravity", gravityCounter);
+        put(b, "lock", lockTimer);
+        put(b, "resets", lockResets);
+        put(b, "rubble", pendingRubble);
+        put(b, "score", score);
+        put(b, "lines", lines);
+        put(b, "level", level);
+        put(b, "piece", piece == null ? "-"
+                : piece.shape().name() + "," + piece.rotation() + "," + piece.x() + "," + piece.y());
+        put(b, "clearing", clearingRows == null ? "-" : joinInts(clearingRows));
+        put(b, "upcoming", shapeLetters(upcoming));
+        put(b, "bag", shapeLetters(bag.remainingInBag()));
+        put(b, "bagrng", bag.rngState());
+        put(b, "rng", rng.state());
+        StringBuilder grid = new StringBuilder();
+        for (int y = 0; y < board.totalHeight(); y++) {
+            for (int x = 0; x < board.width(); x++) {
+                Cell c = board.get(x, y);
+                grid.append(c.isEmpty() ? '.' : c == Cell.RUBBLE ? '#' : c.name().charAt(0));
+            }
+        }
+        put(b, "board", grid);
+        return b.toString();
+    }
+
+    /**
+     * Rebuilds a game from {@link #save()}. Throws IllegalArgumentException if the text is damaged or
+     * from an unknown version, so the caller can fall back to no game.
+     */
+    public static BlockfallGame load(String data) {
+        Map<String, String> m = new HashMap<>();
+        for (String part : data.split(";")) {
+            int eq = part.indexOf('=');
+            if (eq > 0) {
+                m.put(part.substring(0, eq), part.substring(eq + 1));
+            }
+        }
+        if (!SAVE_VERSION.equals(m.get("v"))) {
+            throw new IllegalArgumentException("Unknown save version: " + m.get("v"));
+        }
+        try {
+            GameSettings settings = GameSettings.custom(intOf(m, "h"), intOf(m, "start"));
+            DoubleBagRandomizer bag = new DoubleBagRandomizer(0);
+            bag.restore(longOf(m, "bagrng"), parseShapes(valueOf(m, "bag")));
+            BlockfallGame g = new BlockfallGame(settings, bag, 0);
+            g.rng.setState(longOf(m, "rng"));
+            g.phase = Phase.valueOf(valueOf(m, "phase"));
+            g.paused = intOf(m, "paused") == 1;
+            g.timer = intOf(m, "timer");
+            g.gravityCounter = intOf(m, "gravity");
+            g.lockTimer = intOf(m, "lock");
+            g.lockResets = intOf(m, "resets");
+            g.pendingRubble = intOf(m, "rubble");
+            g.score = longOf(m, "score");
+            g.lines = intOf(m, "lines");
+            g.level = intOf(m, "level");
+            String p = valueOf(m, "piece");
+            if (!p.equals("-")) {
+                String[] f = p.split(",");
+                g.piece = new ActivePiece(Shape.valueOf(f[0]), Integer.parseInt(f[1]),
+                        Integer.parseInt(f[2]), Integer.parseInt(f[3]));
+            }
+            String c = valueOf(m, "clearing");
+            if (!c.equals("-")) {
+                g.clearingRows = c.isEmpty() ? new int[0]
+                        : java.util.Arrays.stream(c.split(",")).mapToInt(Integer::parseInt).toArray();
+            }
+            g.upcoming.addAll(parseShapes(valueOf(m, "upcoming")));
+            String grid = valueOf(m, "board");
+            Board board = g.board;
+            if (grid.length() != board.width() * board.totalHeight()) {
+                throw new IllegalArgumentException("Board size doesn't match");
+            }
+            int i = 0;
+            for (int y = 0; y < board.totalHeight(); y++) {
+                for (int x = 0; x < board.width(); x++) {
+                    char ch = grid.charAt(i++);
+                    board.set(x, y, ch == '.' ? Cell.EMPTY : ch == '#' ? Cell.RUBBLE : Cell.valueOf(String.valueOf(ch)));
+                }
+            }
+            if (g.phase == Phase.FALLING && (g.piece == null || !g.fits(g.piece))) {
+                throw new IllegalArgumentException("Falling shape doesn't fit the board");
+            }
+            return g;
+        } catch (RuntimeException e) {
+            throw e instanceof IllegalArgumentException iae ? iae : new IllegalArgumentException("Damaged save", e);
+        }
+    }
+
+    private static void put(StringBuilder b, String key, Object value) {
+        b.append(key).append('=').append(value).append(';');
+    }
+
+    private static String valueOf(Map<String, String> m, String key) {
+        String v = m.get(key);
+        if (v == null) {
+            throw new IllegalArgumentException("Missing " + key);
+        }
+        return v;
+    }
+
+    private static int intOf(Map<String, String> m, String key) {
+        return Integer.parseInt(valueOf(m, key));
+    }
+
+    private static long longOf(Map<String, String> m, String key) {
+        return Long.parseLong(valueOf(m, key));
+    }
+
+    private static String joinInts(int[] values) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < values.length; i++) {
+            if (i > 0) {
+                b.append(',');
+            }
+            b.append(values[i]);
+        }
+        return b.toString();
+    }
+
+    private static String shapeLetters(Iterable<Shape> shapes) {
+        StringBuilder b = new StringBuilder();
+        for (Shape s : shapes) {
+            b.append(s.name());
+        }
+        return b.toString();
+    }
+
+    private static List<Shape> parseShapes(String letters) {
+        List<Shape> out = new ArrayList<>();
+        for (char ch : letters.toCharArray()) {
+            out.add(Shape.valueOf(String.valueOf(ch)));
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ queries

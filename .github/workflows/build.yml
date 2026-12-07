@@ -40,9 +40,13 @@ jobs:
           mkdir -p blockfall-fabric/run
           echo "eula=true" > blockfall-fabric/run/eula.txt
           printf 'online-mode=false\nspawn-protection=0\n' > blockfall-fabric/run/server.properties
+          # Phase 1 plays and leaves a game running; phase 2 restarts the same world and checks it came back.
           BLOCKFALL_SMOKE_TEST=1 timeout 900 ./gradlew :blockfall-fabric:runServer --args="--nogui" 2>&1 | tee server-log.txt || true
+          BLOCKFALL_SMOKE_TEST=2 timeout 900 ./gradlew :blockfall-fabric:runServer --args="--nogui" 2>&1 | tee server-log-2.txt || true
+          cat server-log-2.txt >> server-log.txt
           grep -E "Blockfall smoke test|Mixin|ERROR|Exception" server-log.txt | head -80 > smoke-summary.txt || true
-          grep -q "\[Blockfall smoke test\] PASS" server-log.txt
+          grep -q "\[Blockfall smoke test\] PASS phase 1" server-log.txt
+          grep -q "\[Blockfall smoke test\] PASS phase 2" server-log.txt
 
       - name: API dump (only if .github/inspect.txt lists classes)
         if: always() && hashFiles('.github/inspect.txt') != ''

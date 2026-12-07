@@ -9,7 +9,7 @@ Target: Minecraft Java Edition 26.3, Fabric Loader 0.20.1, Fabric API 0.169.0+26
 | Module | Stage | What it is |
 | --- | --- | --- |
 | `blockfall-core` | 2 (done) | The whole game with no Minecraft code: board, shapes, turning, falling, line clears, score, levels, rubble and game over. Follows "Game rules" in the design notes. |
-| `blockfall-fabric` | 1, 3, 4 and 5 (done), 6 (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (or `/blockfall` commands). Packs `blockfall-core` inside its jar. |
+| `blockfall-fabric` | 1 and 3 to 6 (done), 7 (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (or `/blockfall` commands). Packs `blockfall-core` inside its jar. |
 
 ## Building
 
@@ -57,19 +57,14 @@ Still available alongside the Remote. Each acts on the Game Base nearest you, wi
 | `/blockfall marker on\|off` | Show where the shape will land (until the setup menu) |
 | `/blockfall left`, `right`, `down`, `rotate`, `rotateback`, `drop` | One move each; ignored while paused |
 
-## Stage 6 in-game check
+## Stage 7 in-game check
 
-1. Right-click a Game Base (empty hand or linked Remote): the Blockfall setup menu opens with Difficulty, Frame, Theme and Landing marker, and Start and Cancel.
-2. Click each option to cycle it. Cancel closes the menu and changes nothing.
-3. Pick Easy, Full frame, Concrete and press Start: a tall board (24 rows) with a full frame. Play a little; the shapes are concrete colors, in the falling shape and once locked.
-4. Stop (sneak + right-click), open the menu, pick Hard and Base only: the board is rebuilt 14 rows tall with only a bottom row, and faint sparkles mark the side walls.
-5. Try Invisible: no frame blocks at all; shapes rest on thin air at the bottom row.
-6. Try Wool, Terracotta and Ores. Ore cells can't be mined and drop nothing.
-7. Turn Landing marker on in the menu: sparks show where the shape will land.
-8. Reopen the menu: it shows your last choices. Save, quit and reload: still remembered.
-9. During a game, right-clicking the base shows the score instead of the menu.
-
-Known for now: games aren't saved over a reload, and standing inside the playfield when a shape lands there can suffocate you. Both are handled in stage 7.
+1. Start a game and lock a few shapes. Save and quit, then reload the world. The board is still there with your stack, and the display shows your score and "Paused / Press a game key to continue". Nothing falls.
+2. Press a game key with the Remote: 3-2-1, then play carries on with the same falling shape, next shape and score.
+3. Get the board ready (menu > Start) but don't press a key. Reload: it's still Ready. Finish or stop a game and reload: the empty board is still standing.
+4. Stand inside the playfield, at the bottom, and let a shape land on you. You're moved out to the front of the board instead of getting stuck.
+5. Mid-game, walk far enough away that the board's chunks unload (or teleport away), then come back. The game is held with "Press a game key to continue".
+6. Orphans: place a lone cell with a command, e.g. `/setblock ~2 ~ ~ blockfall:board_cell`, away from any board. Stay nearby: within a couple of minutes it removes itself (it checks on random ticks). Cells of a real board never do.
 
 ## How the mod will use it
 
@@ -104,13 +99,13 @@ for (GameEvent e : game.drainEvents()) {
 
 ## Continuous build
 
-Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and runs a smoke test on a real dedicated server: it places a Game Base, plays a short game and checks the world. The jar, build log and server log are saved to the `builds` branch. If `.github/inspect.txt` lists Minecraft classes (or `files:<regex>` lines), the build also saves their members (or matching jar paths) to `api-dump.txt`. That's how the mod is written against the real 26.3 API; remove the file afterwards so normal builds skip it.
+Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and runs a smoke test on a real dedicated server, twice: the first run places a Game Base, plays, checks the world, and leaves a game running as it saves and stops; the second run starts the same world and checks the game came back. The jar, build log and server log are saved to the `builds` branch. If `.github/inspect.txt` lists Minecraft classes (or `files:<regex>` lines), the build also saves their members (or matching jar paths) to `api-dump.txt`. That's how the mod is written against the real 26.3 API; remove the file afterwards so normal builds skip it.
 
 ## Files in blockfall-core
 
 | File | What it does |
 | --- | --- |
-| `BlockfallGame` | The game: phases, timing, input, locking, scoring |
+| `BlockfallGame` | The game: phases, timing, input, locking, scoring; `save()`/`load()` as one line of text |
 | `Board` | The grid of locked cells; full rows, collapsing, rubble |
 | `Shape` | The 7 shapes, their entering orientation and turns |
 | `ActivePiece` | The falling shape's position and rotation |
@@ -135,6 +130,8 @@ Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and ru
 | `game/BoardSettings`, `game/BlockTheme`, `game/FrameStyle` | The setup choices, saved with the base; theme palettes; frame styles |
 | `network/OpenSetupPayload`, `network/ApplySetupPayload`, `network/SetupNetworking` | Opening the menu, and checking and applying its choices on the server |
 | `client/SetupScreen` | The setup menu screen |
+| `game/BoardOwnership` | Finds Board Cell and Frame blocks whose Game Base is gone, so they remove themselves |
+| `block/FrameBlock` | The frame block; random ticks remove orphans |
 | `game/BoardVisuals` | Falling and waiting shapes (display entities), sky drop, line-clear and crumble effects, sounds, score text, landing marker |
 | `mixin/*Accessor` | Reach Display entity setters that are private in 26.3 |
 | `SmokeTest` | Server smoke test, active only when BLOCKFALL_SMOKE_TEST is set (CI) |

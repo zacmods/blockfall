@@ -61,6 +61,8 @@ Normal is 18 tall rather than the classic 20, and no preset uses 10 × 20 (see "
 
 - Before building, the base checks that the whole board space is clear and refuses to start if it isn't. It never overwrites the player's blocks.
 - Breaking the base removes the frame, board blocks and displays, leaving the area as it was. The base drops itself, and nothing else.
+- **Nobody gets stuck:** anyone standing where a cell is about to appear is moved to the front of the board (climbing a block or two if needed) instead of suffocating inside it.
+- **Partly unloaded boards:** a board can span two chunks. If any chunk of its area isn't loaded, the base touches nothing and holds the game until a player is back and presses a key.
 
 **Board blocks can't be farmed**
 
@@ -70,7 +72,7 @@ The board is never a source of free blocks, in survival or creative. Locked shap
 - **Drops nothing:** no item form, no loot table, not in any creative tab, and pick-block gives nothing. Silk Touch and Fortune have nothing to work with.
 - **Can't be removed by hand or by the world:** unbreakable like bedrock, blast-proof, not flammable, and pistons can't push or pull it. If a creative player or a command removes one anyway, the game puts it back from its own grid, which is always the true state of the board.
 - **The Frame block** follows the same rules.
-- **Goes away with the board:** all cells disappear when the game ends, when it is stopped from the setup menu, and when the base is broken. A cell that can't find its Game Base (for example after the base was removed by a command) removes itself when its chunk loads.
+- **Goes away with the board:** all cells disappear when the game ends, when it is stopped, and when the base is broken. Board Cell and Frame blocks also random-tick: if every chunk their base could be in is loaded and no Game Base there uses their spot (for example after world editing), they remove themselves. With any of those chunks unloaded they leave themselves alone, so a base that simply isn't loaded yet never loses its board.
 - **Inventory pieces (future idea):** if the player loads the base with their own blocks, they get back exactly what they put in, never more.
 
 ## Pieces and visuals
@@ -176,7 +178,7 @@ The server owns the whole game. The player's computer only reads keys and sends 
 - **Smoke test:** the GitHub build also starts a real dedicated server with the mod, places a Game Base, plays a short game, and checks the frame, cells, display entities, crumble and teardown.
 - **Timing:** Minecraft runs 20 ticks per second. Fall speed is set in ticks per row, shrinking as the level rises. Display entities have built-in movement smoothing, so the falling piece still looks fluid.
 - **Game logic:** kept in the `blockfall-core` module with no Minecraft code, so it can be unit-tested on its own. It is packed inside the mod jar, so players install one file.
-- **Saving:** the Game Base's block entity stores the grid, current piece, score, random-generator state and settings, so a game survives a world reload. The game pauses when its chunk unloads.
+- **Saving:** the Game Base's block entity stores the settings, the board's size, and the whole game in progress as one versioned line of text (grid, falling shape, waiting shape, timers, score, level, and both random generators' states). A loaded game carries on exactly as it would have. After a reload the game comes back paused ("Press a game key to continue"); a key gives the 3-2-1 countdown, then play carries on. Held keys aren't saved. A damaged save is logged and ignored, leaving an idle board.
 - **Multiplayer:** a mod that adds blocks and items must be installed on every player's computer as well as the server.
 
 ## Build roadmap
@@ -185,11 +187,11 @@ Build Blockfall in stages, each playable on its own, so every step can be tested
 
 1. **Project setup:** a Fabric mod project for the target Minecraft version that adds a placeholder Game Base block. *Done Dec 6, 2026: the `blockfall-fabric` module for 26.3, tested in game.*
 2. **Game logic on its own:** the board grid, the 7 shapes, rotation, collision, line clears, scoring, timing and rubble (see "Game rules"), written as plain Java and unit-tested outside Minecraft. *Done Dec 5, 2026: the `blockfall-core` module, 44 unit tests.*
-3. **Board in the world:** the Board Cell and Frame blocks, and the Game Base building the frame and placing and removing cells as the game runs. Test with simple chat commands for controls. *Done Dec 6, 2026, tested in game. The falling shape is drawn with Board Cell blocks until stage 5. Games aren't saved yet: after a reload the leftover board is removed.*
+3. **Board in the world:** the Board Cell and Frame blocks, and the Game Base building the frame and placing and removing cells as the game runs. Test with simple chat commands for controls. *Done Dec 6, 2026, tested in game.*
 4. **Remote and keybinds:** the Remote item, linking, dedicated keys, and client-to-server packets. *Done Dec 6, 2026, tested in game. Sneak + right-click to stop was added after testing.*
 5. **Polish the look:** sky drop, smooth falling with display entities, line-clear effects, the next shape waiting in the sky, landing marker, game-over crumble, score display. *Done Dec 7, 2026, tested in game. The ready state and 3-2-1 countdown were added after testing.*
-6. **Setup menu:** difficulty, frame style, block theme. *Built Dec 7, 2026 (plus the landing marker option); passes the server smoke test, pending in-game test.*
-7. **Saving and safety:** clear-space check, teardown, removing orphaned cells, and saving a game in progress across world reloads.
+6. **Setup menu:** difficulty, frame style, block theme. *Done Dec 7, 2026 (plus the landing marker option), tested in game.*
+7. **Saving and safety:** clear-space check, teardown, removing orphaned cells, and saving a game in progress across world reloads. *Built Dec 7, 2026, also with push-out and a safe pause for partly unloaded boards; passes a two-run server smoke test (play and save, then restart and check), pending in-game test.*
 8. **Extras:** high scores, versus mode, console block, survival recipes.
 
 ## Open decisions and future ideas

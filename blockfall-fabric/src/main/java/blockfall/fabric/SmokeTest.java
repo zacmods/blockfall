@@ -39,6 +39,7 @@ public final class SmokeTest {
 	/** A spot no board owns, for the orphan check: inside the forced chunks, outside the footprint. */
 	private static final BlockPos ORPHAN = new BlockPos(8, 240, 12);
 
+	private static long lastScore;
 	private static int tick;
 	private static boolean finished;
 	/** 1: play, check everything, then leave a game running and save. 2: check that game came back. */
@@ -181,6 +182,7 @@ public final class SmokeTest {
 			case 202 -> {
 				check(server, countCells(level, geometry) == 8, "expected 8 cells after second drop, found "
 						+ countCells(level, geometry));
+				lastScore = base(level).game().score();
 				base(level).stop();
 			}
 			case 260 -> {
@@ -190,6 +192,9 @@ public final class SmokeTest {
 				check(server, countDisplays(level, false) == 0, "shape displays left after stop: "
 						+ countDisplays(level, false));
 				pass("stop crumbled the stack and removed the shapes");
+				check(server, base(level).highScores().best() == lastScore && lastScore > 0,
+						"the stopped game (score " + lastScore + ") isn't on the high-score table: best " + base(level).highScores().best());
+				pass("the finished game went on the board's high-score table");
 				level.setBlock(BASE, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 			}
 			case 265 -> {

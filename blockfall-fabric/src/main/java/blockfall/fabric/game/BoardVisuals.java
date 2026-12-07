@@ -69,6 +69,8 @@ public final class BoardVisuals {
 	private Display.TextDisplay scoreText;
 	private String shownText = "";
 	private String idleText = "Blockfall";
+	/** First line while a game runs: who is playing. */
+	private String gameHeader;
 	/** Extra line under the score, e.g. "Paused / Press a game key" or a countdown number. */
 	private String note;
 	private int enteringTicks;
@@ -224,13 +226,28 @@ public final class BoardVisuals {
 			moveTo(waiting, landing, geometry, offset);
 		}
 
-		updateText(level, geometry, "Score " + game.score() + "\nLines " + game.lines() + "\nLevel " + game.level()
+		updateText(level, geometry, (gameHeader != null && !gameHeader.equals("?") ? gameHeader + "\n" : "")
+				+ "Score " + game.score() + "\nLines " + game.lines() + "\nLevel " + game.level()
 				+ (note != null ? "\n\n" + note : game.isPaused() ? "\n(paused)" : ""));
 
 		if (markerEnabled && game.phase() == BlockfallGame.Phase.FALLING && --markerTimer <= 0) {
 			markerTimer = MARKER_INTERVAL;
 			showLandingMarker(level, geometry, game.landingCells());
 		}
+	}
+
+	public void setGameHeader(String header) {
+		this.gameHeader = header;
+	}
+
+	/** A new high score: a burst of totem sparkles and fireworks over the board, and a fanfare. */
+	public void celebrate(ServerLevel level, BoardGeometry geometry) {
+		BlockPos top = geometry.cell(geometry.width() / 2, geometry.visibleHeight());
+		level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, top.getX() + 0.5, top.getY() + 1.0, top.getZ() + 0.5,
+				120, 2.5, 2.0, 2.5, 0.4);
+		level.sendParticles(ParticleTypes.FIREWORK, top.getX() + 0.5, top.getY() + 3.0, top.getZ() + 0.5,
+				80, 3.0, 1.5, 3.0, 0.15);
+		play(level, top, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 2.0f, 1.0f);
 	}
 
 	public void setNote(String note) {

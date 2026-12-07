@@ -1,10 +1,1 @@
-net.minecraft.world.level.storage.ValueInput
-net.minecraft.world.level.storage.ValueOutput
-net.minecraft.client.gui.components.CycleButton
-net.minecraft.client.gui.components.CycleButton$Builder
-net.minecraft.client.gui.components.Button$Builder
-net.minecraft.client.gui.GuiGraphicsExtractor
-net.minecraft.client.gui.screens.Screen
-net.minecraft.client.Minecraft
-net.minecraft.client.gui.Gui
-net.minecraft.core.particles.ParticleTypes
+net.minecraft.world.level.block.Blocks

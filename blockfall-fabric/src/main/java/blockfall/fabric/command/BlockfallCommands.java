@@ -4,6 +4,7 @@ import blockfall.core.BlockfallGame;
 import blockfall.core.Difficulty;
 import blockfall.core.Input;
 import blockfall.fabric.block.entity.GameBaseBlockEntity;
+import blockfall.fabric.game.BoardSettings;
 import blockfall.fabric.game.LoadedBases;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -35,7 +36,7 @@ public final class BlockfallCommands {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
 				Commands.literal("blockfall")
 						.then(Commands.literal("start")
-								.executes(c -> start(c, Difficulty.NORMAL))
+								.executes(c -> start(c, null))
 								.then(Commands.literal("easy").executes(c -> start(c, Difficulty.EASY)))
 								.then(Commands.literal("normal").executes(c -> start(c, Difficulty.NORMAL)))
 								.then(Commands.literal("hard").executes(c -> start(c, Difficulty.HARD))))
@@ -76,6 +77,7 @@ public final class BlockfallCommands {
 		}));
 	}
 
+	/** {@code difficulty} null means the base's saved setting. */
 	private static int start(CommandContext<CommandSourceStack> context, Difficulty difficulty)
 			throws CommandSyntaxException {
 		ServerPlayer player = context.getSource().getPlayerOrException();
@@ -85,12 +87,13 @@ public final class BlockfallCommands {
 					+ GameBaseBlockEntity.RANGE + " blocks."));
 			return 0;
 		}
-		Component problem = base.get().start((ServerLevel) player.level(), difficulty);
+		ServerLevel level = (ServerLevel) player.level();
+		Component problem = difficulty == null ? base.get().prepare(level) : base.get().start(level, difficulty);
 		if (problem != null) {
 			context.getSource().sendFailure(problem);
 			return 0;
 		}
-		String name = difficulty.name().charAt(0) + difficulty.name().substring(1).toLowerCase();
+		String name = BoardSettings.difficultyLabel(base.get().settings().difficulty());
 		context.getSource().sendSuccess(() -> Component.literal("Board ready on " + name
 				+ ". Press a game key with the Remote (or any move command) to start."), false);
 		return Command.SINGLE_SUCCESS;

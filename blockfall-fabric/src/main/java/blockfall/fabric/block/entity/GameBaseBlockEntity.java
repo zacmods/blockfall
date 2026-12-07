@@ -13,6 +13,8 @@ import blockfall.fabric.block.CellMaterial;
 import blockfall.fabric.block.GameBaseBlock;
 import blockfall.fabric.block.ModBlocks;
 import blockfall.fabric.game.BoardGeometry;
+import blockfall.fabric.game.BoardSettings;
+import blockfall.fabric.game.FrameStyle;
 import blockfall.fabric.game.BoardVisuals;
 import blockfall.fabric.game.LoadedBases;
 import blockfall.fabric.network.RemoteControl;
@@ -65,6 +67,8 @@ public class GameBaseBlockEntity extends BlockEntity {
 	private UUID controller;
 	private int controllerCheckTimer;
 	private final BoardVisuals visuals;
+	/** The setup-menu choices. Saved. */
+	private BoardSettings settings = BoardSettings.DEFAULT;
 	private int straySweepTimer;
 	/** After a game ends, the final stack, removed a row at a time from the top. */
 	@Nullable
@@ -104,6 +108,9 @@ public class GameBaseBlockEntity extends BlockEntity {
 			// Display entities saved with the chunk before a reload; they load a little after the base.
 			straySweepTimer = STRAY_SWEEP_INTERVAL;
 			visuals.sweepStrays(level);
+		}
+		if (builtHeight > 0 && settings.frame() == FrameStyle.BASE_ONLY) {
+			visuals.markSideWalls(level, geometry(builtHeight));
 		}
 		if (game == null) {
 			if (builtHeight > 0) {
@@ -243,12 +250,37 @@ public class GameBaseBlockEntity extends BlockEntity {
 	 * couldn't start, or null if it started.
 	 */
 	@Nullable
+	public BoardSettings settings() {
+		return settings;
+	}
+
+	/**
+	 * Takes the setup menu's choices. A new frame style shows straight away; a new difficulty takes
+	 * effect (rebuilding the board at its new height) the next time the board is made ready.
+	 */
+	public void applySettings(BoardSettings newSettings) {
+		settings = newSettings;
+		visuals.setTheme(newSettings.theme());
+		visuals.setMarkerEnabled(newSettings.landingMarker());
+		frameCheckTimer = 0;
+		setChanged();
+	}
+
+	/** Builds the board for the saved settings and waits for the first game key. */
+	@Nullable
+	public Component prepare(ServerLevel level) {
+		return start(level, settings.difficulty());
+	}
+
 	public Component start(ServerLevel level, Difficulty difficulty) {
 		if (isRunning()) {
 			return Component.literal("A game is already running on this board. Use /blockfall stop first.");
 		}
 		if (countdown >= 0) {
 			return Component.literal("The game is about to start.");
+		}
+		if (settings.difficulty() != difficulty) {
+			applySettings(settings.withDifficulty(difficulty));
 		}
 		if (builtHeight != difficulty.height()) {
 			if (builtHeight > 0) {
@@ -386,13 +418,22 @@ public class GameBaseBlockEntity extends BlockEntity {
 			return;
 		}
 		BlockState frame = ModBlocks.FRAME.defaultBlockState();
-		for (BlockPos p : geometry(builtHeight).frame()) {
+		BoardGeometry geometry = geometry(builtHeight);
+		int bottomY = geometry.cell(0, -1).getY();
+		for (BlockPos p : geometry.frame()) {
+			boolean wanted = switch (settings.frame()) {
+				case FULL -> true;
+				case BASE_ONLY -> p.getY() == bottomY;
+				case INVISIBLE -> false;
+			};
 			BlockState current = level.getBlockState(p);
-			if (!current.is(ModBlocks.FRAME)) {
+			if (wanted && !current.is(ModBlocks.FRAME)) {
 				if (!current.isAir()) {
 					level.destroyBlock(p, true);
 				}
 				level.setBlock(p, frame, Block.UPDATE_ALL);
+			} else if (!wanted && current.is(ModBlocks.FRAME)) {
+				level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 			}
 		}
 	}
@@ -420,7 +461,7 @@ public class GameBaseBlockEntity extends BlockEntity {
 				if (board != null && flashing.contains(y)) {
 					wanted = ModBlocks.BOARD_CELL.withMaterial(CellMaterial.SEA_LANTERN);
 				} else if (!cell.isEmpty()) {
-					wanted = ModBlocks.BOARD_CELL.withMaterial(CellMaterial.builderTheme(cell));
+					wanted = ModBlocks.BOARD_CELL.withMaterial(settings.theme().material(cell));
 				} else {
 					wanted = Blocks.AIR.defaultBlockState();
 				}
@@ -494,11 +535,11 @@ public class GameBaseBlockEntity extends BlockEntity {
 
 	/** Turns the optional landing marker on or off (a setup-menu option from stage 6). */
 	public void setLandingMarker(boolean on) {
-		visuals.setMarkerEnabled(on);
+		applySettings(settings.withLandingMarker(on));
 	}
 
 	public boolean hasLandingMarker() {
-		return visuals.isMarkerEnabled();
+		return settings.landingMarker();
 	}
 
 	@Override
@@ -512,6 +553,7 @@ public class GameBaseBlockEntity extends BlockEntity {
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		output.putInt("built_height", builtHeight);
+		settings.save(output);
 		super.saveAdditional(output);
 	}
 
@@ -519,5 +561,8 @@ public class GameBaseBlockEntity extends BlockEntity {
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		builtHeight = input.getIntOr("built_height", 0);
+		settings = BoardSettings.load(input);
+		visuals.setTheme(settings.theme());
+		visuals.setMarkerEnabled(settings.landingMarker());
 	}
 }

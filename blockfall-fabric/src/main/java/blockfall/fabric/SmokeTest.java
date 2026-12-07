@@ -5,10 +5,14 @@ import blockfall.core.Difficulty;
 import blockfall.core.GameRules;
 import blockfall.core.GameSettings;
 import blockfall.core.Input;
+import blockfall.fabric.block.BoardCellBlock;
 import blockfall.fabric.block.GameBaseBlock;
 import blockfall.fabric.block.ModBlocks;
 import blockfall.fabric.block.entity.GameBaseBlockEntity;
+import blockfall.fabric.game.BlockTheme;
 import blockfall.fabric.game.BoardGeometry;
+import blockfall.fabric.game.BoardSettings;
+import blockfall.fabric.game.FrameStyle;
 import blockfall.fabric.game.BoardVisuals;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -72,13 +76,18 @@ public final class SmokeTest {
 			}
 			case 45 -> {
 				GameBaseBlockEntity base = base(level);
-				Component problem = base.start(level, Difficulty.EASY);
+				// The same path the setup menu's Start button takes.
+				base.applySettings(new BoardSettings(Difficulty.EASY, FrameStyle.BASE_ONLY, BlockTheme.WOOL, true));
+				Component problem = base.prepare(level);
 				check(server, problem == null, "start refused: " + (problem == null ? "" : problem.getString()));
 				check(server, base.isReady() && !base.isRunning(), "board should be ready, not running");
+				int bottomY = geometry.cell(0, -1).getY();
 				for (BlockPos p : geometry.frame()) {
-					check(server, level.getBlockState(p).is(ModBlocks.FRAME), "frame missing at " + p.toShortString());
+					boolean isFrame = level.getBlockState(p).is(ModBlocks.FRAME);
+					check(server, p.getY() == bottomY ? isFrame : level.getBlockState(p).isAir(),
+							"Base only frame wrong at " + p.toShortString());
 				}
-				pass("board built with frame, waiting for a key");
+				pass("Easy board built with a Base-only frame, waiting for a key");
 			}
 			case 70 -> {
 				GameBaseBlockEntity base = base(level);
@@ -111,7 +120,13 @@ public final class SmokeTest {
 				check(server, countCells(level, geometry) == 4, "expected 4 cells after hard drop, found "
 						+ countCells(level, geometry));
 				check(server, base(level).game().score() > 0, "hard drop scored nothing");
-				pass("hard drop locked 4 cells and scored");
+				for (BlockPos p : geometry.playfield()) {
+					if (level.getBlockState(p).is(ModBlocks.BOARD_CELL)) {
+						String material = level.getBlockState(p).getValue(BoardCellBlock.MATERIAL).getSerializedName();
+						check(server, material.endsWith("_wool"), "Wool theme cell is " + material);
+					}
+				}
+				pass("hard drop locked 4 Wool-theme cells and scored");
 			}
 			case 200 -> {
 				base(level).tap(Input.HARD_DROP);

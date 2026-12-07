@@ -31,6 +31,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -309,8 +310,9 @@ public class GameBaseBlockEntity extends BlockEntity {
 			winner.giveExperiencePoints(rewards.experience());
 			if (rewards.emeralds() > 0) {
 				ItemStack emeralds = new ItemStack(Items.EMERALD, rewards.emeralds());
-				if (!winner.getInventory().add(emeralds)) {
-					winner.drop(emeralds, false);
+				if (!winner.getInventory().add(emeralds) && !emeralds.isEmpty()) {
+					// Inventory full: drop what's left at the player's feet.
+					level.addFreshEntity(new ItemEntity(level, winner.getX(), winner.getY(), winner.getZ(), emeralds));
 				}
 			}
 			winner.sendSystemMessage(Component.literal("Blockfall rewards: " + rewards.experience() + " experience"

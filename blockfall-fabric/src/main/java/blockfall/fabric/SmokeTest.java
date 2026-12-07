@@ -41,13 +41,9 @@ public final class SmokeTest {
 			return;
 		}
 		Blockfall.LOGGER.info(PREFIX + "enabled");
-		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-			ServerLevel level = server.overworld();
-			level.setChunkForced(0, 0, true);
-			level.setBlock(BASE, ModBlocks.GAME_BASE.defaultBlockState().setValue(GameBaseBlock.FACING, Direction.NORTH),
-					Block.UPDATE_ALL);
-			Blockfall.LOGGER.info(PREFIX + "placed Game Base at " + BASE.toShortString());
-		});
+		// Force-load the test chunk at startup, then give it time to load fully (entities included)
+		// before placing anything, as it would be with a player standing there.
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> server.overworld().setChunkForced(0, 0, true));
 		ServerTickEvents.END_SERVER_TICK.register(SmokeTest::onTick);
 	}
 
@@ -69,7 +65,12 @@ public final class SmokeTest {
 		BoardGeometry geometry = new BoardGeometry(BASE, Direction.NORTH, GameSettings.WIDTH,
 				Difficulty.EASY.height(), GameRules.DEFAULT.hiddenRows());
 		switch (tick) {
-			case 5 -> {
+			case 20 -> {
+				level.setBlock(BASE, ModBlocks.GAME_BASE.defaultBlockState().setValue(GameBaseBlock.FACING, Direction.NORTH),
+						Block.UPDATE_ALL);
+				Blockfall.LOGGER.info(PREFIX + "placed Game Base at " + BASE.toShortString());
+			}
+			case 45 -> {
 				GameBaseBlockEntity base = base(level);
 				Component problem = base.start(level, Difficulty.EASY);
 				check(server, problem == null, "start refused: " + (problem == null ? "" : problem.getString()));
@@ -79,19 +80,20 @@ public final class SmokeTest {
 				}
 				pass("board built with frame, waiting for a key");
 			}
-			case 30 -> {
+			case 70 -> {
 				GameBaseBlockEntity base = base(level);
 				check(server, !base.isRunning() && countDisplays(level, false) == 0,
 						"shapes appeared before any key was pressed");
-				check(server, countDisplays(level, true) == 1, "expected the Ready text");
+				check(server, countDisplays(level, true) == 1, "expected the Ready text, found "
+						+ countDisplays(level, true) + " text displays");
 				pass("nothing falls until a key is pressed");
 				base.tap(Input.HARD_DROP); // the first key starts the countdown
 			}
-			case 60 -> {
+			case 100 -> {
 				check(server, !base(level).isRunning(), "game started before the countdown finished");
 				pass("counting down");
 			}
-			case 120 -> {
+			case 160 -> {
 				GameBaseBlockEntity base = base(level);
 				check(server, base.isRunning(), "game not running after the countdown");
 				check(server, base.game().phase() == BlockfallGame.Phase.FALLING, "no shape falling at tick 120");
@@ -102,24 +104,24 @@ public final class SmokeTest {
 				base.tap(Input.LEFT);
 				base.tap(Input.ROTATE_CW);
 			}
-			case 121 -> {
+			case 161 -> {
 				base(level).tap(Input.HARD_DROP);
 			}
-			case 123 -> {
+			case 163 -> {
 				check(server, countCells(level, geometry) == 4, "expected 4 cells after hard drop, found "
 						+ countCells(level, geometry));
 				check(server, base(level).game().score() > 0, "hard drop scored nothing");
 				pass("hard drop locked 4 cells and scored");
 			}
-			case 160 -> {
+			case 200 -> {
 				base(level).tap(Input.HARD_DROP);
 			}
-			case 162 -> {
+			case 202 -> {
 				check(server, countCells(level, geometry) == 8, "expected 8 cells after second drop, found "
 						+ countCells(level, geometry));
 				base(level).stop();
 			}
-			case 220 -> {
+			case 260 -> {
 				check(server, !base(level).isRunning(), "game still running after stop");
 				check(server, countCells(level, geometry) == 0, "cells left after stop and crumble: "
 						+ countCells(level, geometry));
@@ -128,7 +130,7 @@ public final class SmokeTest {
 				pass("stop crumbled the stack and removed the shapes");
 				level.setBlock(BASE, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 			}
-			case 225 -> {
+			case 265 -> {
 				for (BlockPos p : geometry.footprint()) {
 					check(server, level.getBlockState(p).isAir(), "not air after breaking base at " + p.toShortString());
 				}
@@ -139,7 +141,7 @@ public final class SmokeTest {
 				finish(server);
 			}
 			default -> {
-				if (tick > 500) {
+				if (tick > 600) {
 					fail(server, "timed out");
 				}
 			}

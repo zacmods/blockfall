@@ -39,6 +39,9 @@ public final class ModBlocks {
 			"frame",
 			FrameBlock::new,
 			BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK).randomTicks()
+					// Some looks are invisible, so the frame never hides the faces of the blocks beside it.
+					.noOcclusion()
+					.lightLevel(state -> state.getValue(FrameBlock.LOOK) == FrameBlock.Look.LIGHT ? 15 : 0)
 	);
 
 	private ModBlocks() {

@@ -16,10 +16,14 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
  * Game Base is gone, it removes itself on a random tick. {@link #LOOK} picks how it looks.
  */
 public class FrameBlock extends Block {
-	/** The solid frame looks. Each maps to a model in the frame's block-state file. */
+	/** How a Frame block looks. Each maps to a model in the frame's block-state file. */
 	public enum Look implements StringRepresentable {
 		METAL,
-		COPPER;
+		COPPER,
+		/** Invisible but solid: under the Glass frame's glass displays. */
+		HIDDEN,
+		/** Invisible, solid and giving off full light: inside the Light beams. */
+		LIGHT;
 
 		@Override
 		public String getSerializedName() {

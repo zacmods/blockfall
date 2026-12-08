@@ -605,12 +605,12 @@ public class GameBaseBlockEntity extends BlockEntity {
 			return;
 		}
 		FrameStyle style = settings.frame();
-		FrameBlock.Look look = style.blockLook();
-		BlockState frame = look == null ? null : ModBlocks.FRAME.defaultBlockState().setValue(FrameBlock.LOOK, look);
 		BoardGeometry geometry = geometry(builtHeight);
 		int bottomY = geometry.cell(0, -1).getY();
 		for (BlockPos p : geometry.frame()) {
-			boolean wanted = frame != null && (style.solidSides() || p.getY() == bottomY);
+			FrameBlock.Look look = style.lookAt(p.getY() == bottomY);
+			BlockState frame = look == null ? null : ModBlocks.FRAME.defaultBlockState().setValue(FrameBlock.LOOK, look);
+			boolean wanted = frame != null;
 			BlockState current = level.getBlockState(p);
 			if (wanted && current != frame) {
 				if (!current.isAir() && !current.is(ModBlocks.FRAME)) {

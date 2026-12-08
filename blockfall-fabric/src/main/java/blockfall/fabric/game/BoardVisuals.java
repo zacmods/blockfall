@@ -14,9 +14,7 @@ import com.mojang.math.Transformation;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -37,8 +35,8 @@ import org.joml.Vector3f;
 
 /**
  * Everything on a board that isn't a Board Cell or Frame block: the falling shape and the two waiting
- * shapes (block display entities), the frame decorations of the Light beams and Base only styles,
- * the landing guide lines, effects and sounds, and the score text.
+ * shapes (block display entities), the frame parts of the Glass, Light beams and Base only styles,
+ * the landing marker sparks, effects and sounds, and the score text.
  *
  * <p>All of it is vanilla entities, particles and sounds sent from the server. Every entity is tagged
  * with this board's position (and its kind), so leftovers from before a reload can be found and removed.
@@ -49,7 +47,6 @@ public final class BoardVisuals {
 	/** Extra tags by kind, so each kind can be counted or cleared on its own. */
 	public static final String SHAPE_TAG = "blockfall_shape";
 	public static final String DECOR_TAG = "blockfall_decor";
-	public static final String GUIDE_TAG = "blockfall_guide";
 
 	/**
 	 * How far above its entering spot each waiting shape sits: the next one just above the top of the
@@ -59,11 +56,15 @@ public final class BoardVisuals {
 	/** Ticks a display takes to glide to a new position. */
 	private static final int GLIDE_TICKS = 3;
 	private static final float VIEW_RANGE = 3.0f;
-	/** Width of the landing guide lines and the Base only edge lines, in blocks. */
-	private static final float LINE = 0.08f;
+	/** Width of the Base only edge lines, in blocks. */
 	private static final float EDGE_LINE = 0.14f;
-	/** Width of the Light beams, in blocks. */
+	/** Width of the Light beams' glass sheath and their bright core, in blocks. */
 	private static final float BEAM = 0.84f;
+	private static final float BEAM_CORE = 0.34f;
+	/** Ticks between bursts of landing-marker sparks. */
+	private static final int MARKER_INTERVAL = 3;
+	/** Sparks along each outside edge of a landing cell. */
+	private static final int SPARKS_PER_EDGE = 4;
 
 	/** Some block displays showing one thing, and the block they show. */
 	private static final class Displays {
@@ -92,7 +93,6 @@ public final class BoardVisuals {
 	private final Displays[] waiting = {new Displays(), new Displays()};
 	private final Shape[] waitingShapes = new Shape[WAIT_LIFTS.length];
 	private final Displays frameDecor = new Displays();
-	private final Displays guides = new Displays();
 	private Display.TextDisplay scoreText;
 	private String shownText = "";
 	private String idleText = "Blockfall";
@@ -102,6 +102,7 @@ public final class BoardVisuals {
 	private String note;
 	private int enteringTicks;
 	private boolean markerEnabled;
+	private int markerTimer;
 	private BlockTheme theme = BlockTheme.BUILDER;
 	/** Cells of rows being cleared, remembered so they can burst when the rows collapse. */
 	private final List<BlockPos> burstPositions = new ArrayList<>();
@@ -139,9 +140,10 @@ public final class BoardVisuals {
 	// ------------------------------------------------------------------ frame decorations
 
 	/**
-	 * Draws the display-entity parts of a frame style: glowing glass beams for Light beams, a thin
-	 * glowing line down each side edge for Base only, nothing for the others. Rebuilt only when the
-	 * style or board changes, or a part went missing.
+	 * Draws the display-entity parts of a frame style. Glass: a glass block over each (invisible)
+	 * Frame block. Light beams: in each side column a bright white core inside a light-blue glass
+	 * sheath, both always fully lit; the Frame blocks inside give off real light. Base only: a thin
+	 * glowing line down each side edge. Rebuilt only when the style or board changes, or a part went missing.
 	 */
 	public void updateFrameDecor(ServerLevel level, BoardGeometry geometry, FrameStyle style) {
 		String key = style + "/" + geometry.visibleHeight() + "/" + geometry.facing() + "/" + geometry.base();
@@ -152,33 +154,41 @@ public final class BoardVisuals {
 		Direction right = geometry.facing().getClockWise();
 		boolean alongX = right.getAxis() == Direction.Axis.X;
 		float height = geometry.visibleHeight();
-		if (style == FrameStyle.BEAMS) {
-			BlockState glass = Blocks.STAINED_GLASS.lightBlue().defaultBlockState();
-			float pad = (1 - BEAM) / 2;
-			for (int x : new int[] {-1, geometry.width()}) {
-				BlockPos p = geometry.cell(x, 0);
-				frameDecor.parts.add(spawnShaped(level, glass, p, new Vector3f(pad, 0, pad),
-						new Vector3f(BEAM, height, BEAM), DECOR_TAG));
+		switch (style) {
+			case GLASS -> {
+				BlockState glass = Blocks.GLASS.defaultBlockState();
+				for (BlockPos p : geometry.frame()) {
+					frameDecor.parts.add(spawnShaped(level, glass, p, new Vector3f(), new Vector3f(1, 1, 1), DECOR_TAG, false));
+				}
 			}
-			for (int x = -1; x <= geometry.width(); x++) {
-				BlockPos p = geometry.cell(x, -1);
-				// Full length along the board so the base reads as one beam; the same thickness as the sides.
-				frameDecor.parts.add(spawnShaped(level, glass, p,
-						alongX ? new Vector3f(0, pad, pad) : new Vector3f(pad, pad, 0),
-						alongX ? new Vector3f(1, BEAM, BEAM) : new Vector3f(BEAM, BEAM, 1), DECOR_TAG));
+			case BEAMS -> {
+				BlockState sheath = Blocks.STAINED_GLASS.lightBlue().defaultBlockState();
+				BlockState core = Blocks.CONCRETE.white().defaultBlockState();
+				float pad = (1 - BEAM) / 2;
+				float corePad = (1 - BEAM_CORE) / 2;
+				for (int x : new int[] {-1, geometry.width()}) {
+					BlockPos p = geometry.cell(x, 0);
+					frameDecor.parts.add(spawnShaped(level, core, p, new Vector3f(corePad, 0, corePad),
+							new Vector3f(BEAM_CORE, height, BEAM_CORE), DECOR_TAG, true));
+					frameDecor.parts.add(spawnShaped(level, sheath, p, new Vector3f(pad, 0, pad),
+							new Vector3f(BEAM, height, BEAM), DECOR_TAG, true));
+				}
 			}
-		} else if (style == FrameStyle.BASE_ONLY) {
-			BlockState white = Blocks.CONCRETE.white().defaultBlockState();
-			float depth = (1 - EDGE_LINE) / 2;
-			for (int x : new int[] {-1, geometry.width()}) {
-				// Hug the face of the side column that touches the playfield, so the line is the edge.
-				boolean towardRight = x == -1;
-				boolean positive = (right.getStepX() + right.getStepZ()) > 0;
-				float along = towardRight == positive ? 1 - EDGE_LINE : 0;
-				BlockPos p = geometry.cell(x, 0);
-				Vector3f offset = alongX ? new Vector3f(along, 0, depth) : new Vector3f(depth, 0, along);
-				frameDecor.parts.add(spawnShaped(level, white, p, offset,
-						new Vector3f(EDGE_LINE, height, EDGE_LINE), DECOR_TAG));
+			case BASE_ONLY -> {
+				BlockState white = Blocks.CONCRETE.white().defaultBlockState();
+				float depth = (1 - EDGE_LINE) / 2;
+				for (int x : new int[] {-1, geometry.width()}) {
+					// Hug the face of the side column that touches the playfield, so the line is the edge.
+					boolean towardRight = x == -1;
+					boolean positive = (right.getStepX() + right.getStepZ()) > 0;
+					float along = towardRight == positive ? 1 - EDGE_LINE : 0;
+					BlockPos p = geometry.cell(x, 0);
+					Vector3f offset = alongX ? new Vector3f(along, 0, depth) : new Vector3f(depth, 0, along);
+					frameDecor.parts.add(spawnShaped(level, white, p, offset,
+							new Vector3f(EDGE_LINE, height, EDGE_LINE), DECOR_TAG, true));
+				}
+			}
+			default -> {
 			}
 		}
 		frameDecor.key = key;
@@ -205,7 +215,6 @@ public final class BoardVisuals {
 			}
 			case GameEvent.PieceLocked locked -> {
 				falling.discard();
-				guides.discard();
 				BlockPos at = geometry.cell(locked.cells().get(0).x(), locked.cells().get(0).y());
 				play(level, at, SoundEvents.STONE_PLACE, locked.hardDropped() ? 1.0f : 0.6f, locked.hardDropped() ? 0.8f : 1.0f);
 			}
@@ -309,10 +318,9 @@ public final class BoardVisuals {
 				+ "Score " + game.score() + "\nLines " + game.lines() + "\nLevel " + game.level()
 				+ (note != null ? "\n\n" + note : game.isPaused() ? "\n(paused)" : ""));
 
-		if (markerEnabled && game.phase() == BlockfallGame.Phase.FALLING) {
-			updateGuides(level, geometry, game.landingCells());
-		} else {
-			guides.discard();
+		if (markerEnabled && game.phase() == BlockfallGame.Phase.FALLING && --markerTimer <= 0) {
+			markerTimer = MARKER_INTERVAL;
+			showLandingMarker(level, geometry, game.landingCells());
 		}
 	}
 
@@ -326,36 +334,39 @@ public final class BoardVisuals {
 		play(level, top, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 2.0f, 1.0f);
 	}
 
-	// ------------------------------------------------------------------ landing guide lines
+	// ------------------------------------------------------------------ landing marker
 
 	/**
-	 * The landing marker: for each column the shape covers, a thin glowing line running down the
-	 * board to a small glowing ledge where the shape will come to rest in that column. It shows the
-	 * landing spot clearly from a distance without being a copy of the shape.
+	 * The landing marker: sparks traced along the outline of where the shape will land (every outside
+	 * edge of the landing cells, on the board's face toward the player), refreshed every few ticks.
 	 */
-	private void updateGuides(ServerLevel level, BoardGeometry geometry, List<Pos> landing) {
-		Map<Integer, Integer> lowest = new TreeMap<>();
+	private static void showLandingMarker(ServerLevel level, BoardGeometry geometry, List<Pos> landing) {
+		Set<Pos> cells = new HashSet<>(landing);
+		Direction right = geometry.facing().getClockWise();
+		Direction front = geometry.facing().getOpposite();
+		double rx = right.getStepX();
+		double rz = right.getStepZ();
 		for (Pos c : landing) {
-			lowest.merge(c.x(), c.y(), Math::min);
+			BlockPos p = geometry.cell(c.x(), c.y());
+			// The centre of the cell's face toward the player.
+			double cx = p.getX() + 0.5 + 0.5 * front.getStepX();
+			double cy = p.getY() + 0.5;
+			double cz = p.getZ() + 0.5 + 0.5 * front.getStepZ();
+			// Each outside edge: (neighbour step along the board, neighbour step up).
+			int[][] sides = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+			for (int[] side : sides) {
+				if (cells.contains(new Pos(c.x() + side[0], c.y() + side[1]))) {
+					continue;
+				}
+				for (int i = 0; i <= SPARKS_PER_EDGE; i++) {
+					double t = (double) i / SPARKS_PER_EDGE - 0.5; // -0.5 to 0.5 along the edge
+					double along = side[0] != 0 ? 0.5 * side[0] : t;
+					double up = side[1] != 0 ? 0.5 * side[1] : t;
+					level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+							cx + along * rx, cy + up, cz + along * rz, 1, 0, 0, 0, 0);
+				}
+			}
 		}
-		String key = lowest.toString();
-		if (key.equals(guides.key) && guides.intact()) {
-			return;
-		}
-		guides.discard();
-		BlockState glow = Blocks.CONCRETE.white().defaultBlockState();
-		for (Map.Entry<Integer, Integer> column : lowest.entrySet()) {
-			int x = column.getKey();
-			int y = column.getValue();
-			BlockPos p = geometry.cell(x, y);
-			float length = Math.max(0.5f, geometry.visibleHeight() - y);
-			float mid = (1 - LINE) / 2;
-			guides.parts.add(spawnShaped(level, glow, p, new Vector3f(mid, 0, mid),
-					new Vector3f(LINE, length, LINE), GUIDE_TAG));
-			guides.parts.add(spawnShaped(level, glow, p, new Vector3f(0.04f, 0.01f, 0.04f),
-					new Vector3f(0.92f, 0.06f, 0.92f), GUIDE_TAG));
-		}
-		guides.key = key;
 	}
 
 	// ------------------------------------------------------------------ cleanup
@@ -366,7 +377,6 @@ public final class BoardVisuals {
 			waiting[i].discard();
 			waitingShapes[i] = null;
 		}
-		guides.discard();
 	}
 
 	/** Removes every entity this board made. */
@@ -392,7 +402,6 @@ public final class BoardVisuals {
 			owned.addAll(w.parts);
 		}
 		owned.addAll(frameDecor.parts);
-		owned.addAll(guides.parts);
 		if (scoreText != null) {
 			owned.add(scoreText);
 		}
@@ -463,14 +472,16 @@ public final class BoardVisuals {
 		return d;
 	}
 
-	/** A scaled, always fully lit block display at a block's corner: for lines, ledges and beams. */
+	/** A scaled block display at a block's corner, optionally always fully lit: for frame parts. */
 	private Display.BlockDisplay spawnShaped(ServerLevel level, BlockState look, BlockPos at, Vector3f offset,
-			Vector3f scale, String kindTag) {
+			Vector3f scale, String kindTag, boolean fullBright) {
 		Display.BlockDisplay d = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
 		((BlockDisplayAccessor) d).blockfall$setBlockState(look);
 		DisplayAccessor display = (DisplayAccessor) d;
 		display.blockfall$setTransformation(new Transformation(offset, new Quaternionf(), scale, new Quaternionf()));
-		display.blockfall$setBrightnessOverride(Brightness.FULL_BRIGHT);
+		if (fullBright) {
+			display.blockfall$setBrightnessOverride(Brightness.FULL_BRIGHT);
+		}
 		display.blockfall$setViewRange(VIEW_RANGE);
 		d.setPos(at.getX(), at.getY(), at.getZ());
 		d.addTag(TAG);

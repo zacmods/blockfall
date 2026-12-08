@@ -3,18 +3,20 @@ package blockfall.fabric.game;
 import blockfall.fabric.block.FrameBlock;
 
 /**
- * How the board's frame is drawn. The space it needs is the same for every style. Solid styles use
- * Frame blocks; Light beams and Base only's edges are full-bright display entities, drawn by
- * {@link BoardVisuals}.
+ * How the board's frame is drawn: a bottom row and two side columns, open at the top. The space it
+ * needs is the same for every style. Frame blocks give it its shape (some looks are invisible);
+ * {@link BoardVisuals} adds the display-entity parts of the Glass, Light beams and Base only styles.
  */
 public enum FrameStyle {
-	/** Metal frame blocks: bottom row and both side columns, open at the top. */
+	/** Metal Frame blocks on all three sides. */
 	FULL("Metal frame"),
-	/** The same shape in copper. */
+	/** Copper on all three sides. */
 	COPPER("Copper frame"),
-	/** Glowing glass columns, nearly a block wide, that stop at the top of the board; a glowing glass base. */
+	/** Clear glass on all three sides (glass displays over invisible Frame blocks). */
+	GLASS("Glass frame"),
+	/** Lit beams for sides (invisible light-giving Frame blocks inside glowing beams) on a metal base. */
 	BEAMS("Light beams"),
-	/** Metal bottom row only; a thin glowing line marks each side edge. */
+	/** Metal base only; a thin glowing line marks each side edge. */
 	BASE_ONLY("Base only"),
 	/** No frame at all, for builders who make their own. */
 	INVISIBLE("Invisible");
@@ -29,17 +31,15 @@ public enum FrameStyle {
 		return label;
 	}
 
-	/** The Frame block look for this style, or null if it uses no Frame blocks at all. */
-	public FrameBlock.Look blockLook() {
+	/** The Frame block look at a frame position (bottom row or side column), or null for none there. */
+	public FrameBlock.Look lookAt(boolean bottomRow) {
 		return switch (this) {
-			case FULL, BASE_ONLY -> FrameBlock.Look.METAL;
+			case FULL -> FrameBlock.Look.METAL;
 			case COPPER -> FrameBlock.Look.COPPER;
-			case BEAMS, INVISIBLE -> null;
+			case GLASS -> FrameBlock.Look.HIDDEN;
+			case BEAMS -> bottomRow ? FrameBlock.Look.METAL : FrameBlock.Look.LIGHT;
+			case BASE_ONLY -> bottomRow ? FrameBlock.Look.METAL : null;
+			case INVISIBLE -> null;
 		};
-	}
-
-	/** True if the side columns are Frame blocks (otherwise only the bottom row, or nothing). */
-	public boolean solidSides() {
-		return this == FULL || this == COPPER;
 	}
 }

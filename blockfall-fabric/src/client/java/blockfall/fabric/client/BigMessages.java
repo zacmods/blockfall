@@ -5,7 +5,6 @@ import blockfall.fabric.network.BigMessagePayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -47,7 +46,7 @@ public final class BigMessages {
 		}
 	}
 
-	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	private static void extract(GuiGraphicsExtractor graphics) {
 		long now = Util.getMillis();
 		countdown = draw(graphics, countdown, now);
 		popup = draw(graphics, popup, now);

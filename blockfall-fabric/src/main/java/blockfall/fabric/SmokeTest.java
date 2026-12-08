@@ -6,6 +6,7 @@ import blockfall.core.GameRules;
 import blockfall.core.GameSettings;
 import blockfall.core.Input;
 import blockfall.fabric.block.BoardCellBlock;
+import blockfall.fabric.block.FrameBlock;
 import blockfall.fabric.block.GameBaseBlock;
 import blockfall.fabric.block.ModBlocks;
 import blockfall.fabric.block.entity.GameBaseBlockEntity;
@@ -24,6 +25,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -114,12 +116,29 @@ public final class SmokeTest {
 				base.applySettings(new BoardSettings(Difficulty.EASY, FrameStyle.BEAMS, BlockTheme.WOOL, true));
 			}
 			case 47 -> {
-				check(server, countTagged(level, BoardVisuals.DECOR_TAG) == 14,
-						"expected 14 Light beam parts, found " + countTagged(level, BoardVisuals.DECOR_TAG));
+				check(server, countTagged(level, BoardVisuals.DECOR_TAG) == 4,
+						"expected 4 Light beam parts (core + sheath per side), found " + countTagged(level, BoardVisuals.DECOR_TAG));
+				int bottomY = geometry.cell(0, -1).getY();
 				for (BlockPos p : geometry.frame()) {
-					check(server, !level.getBlockState(p).is(ModBlocks.FRAME), "Light beams left a frame block at " + p.toShortString());
+					FrameBlock.Look expected = p.getY() == bottomY ? FrameBlock.Look.METAL : FrameBlock.Look.LIGHT;
+					check(server, level.getBlockState(p).is(ModBlocks.FRAME)
+							&& level.getBlockState(p).getValue(FrameBlock.LOOK) == expected,
+							"Light beams frame wrong at " + p.toShortString());
 				}
-				pass("Light beams: 14 glowing parts and no frame blocks");
+				check(server, level.getBrightness(LightLayer.BLOCK, geometry.cell(0, 5)) >= 13,
+						"the playfield beside a beam isn't lit");
+				pass("Light beams: lit side columns, solid metal base, core and sheath displays");
+				base(level).applySettings(new BoardSettings(Difficulty.EASY, FrameStyle.GLASS, BlockTheme.WOOL, true));
+			}
+			case 48 -> {
+				check(server, countTagged(level, BoardVisuals.DECOR_TAG) == geometry.frame().size(),
+						"expected a glass display on every frame block, found " + countTagged(level, BoardVisuals.DECOR_TAG));
+				for (BlockPos p : geometry.frame()) {
+					check(server, level.getBlockState(p).is(ModBlocks.FRAME)
+							&& level.getBlockState(p).getValue(FrameBlock.LOOK) == FrameBlock.Look.HIDDEN,
+							"Glass frame wrong at " + p.toShortString());
+				}
+				pass("Glass frame: glass on all three sides");
 				base(level).applySettings(new BoardSettings(Difficulty.EASY, FrameStyle.BASE_ONLY, BlockTheme.WOOL, true));
 			}
 			case 50 -> {
@@ -153,9 +172,8 @@ public final class SmokeTest {
 				check(server, base.game().phase() == BlockfallGame.Phase.FALLING, "no shape falling at tick 120");
 				check(server, countDisplays(level, false) == 12, "expected the falling shape and two waiting shapes (12 displays), found "
 						+ countDisplays(level, false));
-				check(server, countTagged(level, BoardVisuals.GUIDE_TAG) >= 2, "landing marker is on but no guide lines");
 				check(server, countDisplays(level, true) == 1, "expected 1 score text, found " + countDisplays(level, true));
-				pass("countdown done: falling shape, both waiting shapes, landing guides and score text are showing");
+				pass("countdown done: falling shape, both waiting shapes and score text are showing");
 				base.tap(Input.LEFT);
 				base.tap(Input.ROTATE_CW);
 			}

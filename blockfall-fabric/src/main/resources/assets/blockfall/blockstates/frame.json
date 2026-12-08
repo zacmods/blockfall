@@ -5,6 +5,12 @@
     },
     "look=copper": {
       "model": "minecraft:block/cut_copper"
+    },
+    "look=hidden": {
+      "model": "blockfall:block/hidden"
+    },
+    "look=light": {
+      "model": "blockfall:block/hidden"
     }
   }
 }

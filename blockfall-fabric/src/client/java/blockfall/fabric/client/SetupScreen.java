@@ -70,8 +70,8 @@ public class SetupScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-		super.extractRenderState(graphics, mouseX, mouseY, delta);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		graphics.centeredText(font, title, width / 2, top - 20, 0xFFFFFFFF);
 		graphics.centeredText(font, Component.literal("After Start, get into position and press a game key."),
 				width / 2, top + 4 * ROW + 6, 0xFFA0A0A0);

@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -200,7 +201,7 @@ public final class BoardVisuals {
 			case GameEvent.PieceLocked locked -> {
 				falling.discard();
 				BlockPos at = geometry.cell(locked.cells().get(0).x(), locked.cells().get(0).y());
-				play(level, at, SoundEvents.STONE_PLACE, locked.hardDropped() ? 1.0f : 0.6f, locked.hardDropped() ? 0.8f : 1.0f);
+				play(level, at, SoundEvents.STONE.placeSound().orElseThrow().value(), locked.hardDropped() ? 1.0f : 0.6f, locked.hardDropped() ? 0.8f : 1.0f);
 			}
 			case GameEvent.LinesCleared cleared -> {
 				Board board = game.board();
@@ -228,7 +229,7 @@ public final class BoardVisuals {
 					burst(level, burstPositions.get(i), burstLooks.get(i), 10);
 				}
 				if (!burstPositions.isEmpty()) {
-					play(level, burstPositions.get(burstPositions.size() / 2), SoundEvents.STONE_BREAK, 1.0f, 0.9f);
+					play(level, burstPositions.get(burstPositions.size() / 2), SoundEvents.STONE.breakSound().orElseThrow().value(), 1.0f, 0.9f);
 				}
 				burstPositions.clear();
 				burstLooks.clear();
@@ -409,7 +410,7 @@ public final class BoardVisuals {
 	}
 
 	public void crumbleSound(ServerLevel level, BlockPos pos) {
-		play(level, pos, SoundEvents.DEEPSLATE_BREAK, 0.8f, 1.0f);
+		play(level, pos, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 0.8f, 1.0f);
 	}
 
 	// ------------------------------------------------------------------ helpers
@@ -526,5 +527,10 @@ public final class BoardVisuals {
 
 	private static void play(ServerLevel level, BlockPos pos, SoundEvent sound, float volume, float pitch) {
 		level.playSound(null, pos, sound, SoundSource.BLOCKS, volume, pitch);
+	}
+
+	/** Since 26.4 many vanilla SoundEvents fields are holders. */
+	private static void play(ServerLevel level, BlockPos pos, Holder<SoundEvent> sound, float volume, float pitch) {
+		play(level, pos, sound.value(), volume, pitch);
 	}
 }

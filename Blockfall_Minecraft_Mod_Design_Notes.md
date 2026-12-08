@@ -55,7 +55,8 @@ Normal is 18 tall rather than the classic 20, and no preset uses 10 × 20 (see "
 
 - **Metal frame:** a see-through outline around the board, like a portal frame: a bottom row and two side columns of metal Frame blocks. The top is open so shapes can drop in.
 - **Copper frame:** the same shape in copper.
-- **Light beams:** glowing light-blue glass columns, nearly a block wide, that stop at the top of the board, on a glowing glass base. Drawn with display entities (real beacon beams can't be widened or cut off).
+- **Glass frame:** clear glass on all three sides. Drawn as glass display entities over invisible Frame blocks, so it is still a solid frame.
+- **Light beams:** lit side columns on a solid metal base. Each side is an invisible Frame block that gives off full light (it lights the board and the area around it), inside a bright white core and a light-blue glass sheath nearly a block wide, both always fully lit. They stop at the top of the board. Real beacon beams can't be widened or cut off, so these are display entities.
 - **Base only:** a metal bottom row; a thin glowing line runs up each side edge, hugging the playfield, so the edges are always clear.
 - **Invisible:** nothing but the pieces, for builders who make their own frame or setting.
 
@@ -87,7 +88,7 @@ Each new piece starts high in the sky and drops fast into the top of the board, 
 - **Next shapes:** the next shape waits just above the top of the board, where the player is already looking; the one after it waits high in the sky. When a shape enters, the next one drops in and the one in the sky drops to the spot just above the board, and a new one appears in the sky. There is no preview box beside the frame.
 - **Score, level and lines:** a text display beside the frame on the player's right, 2.5× normal size and always turned to face the viewer. With no game running it shows the last result. Four lines at once is called a **Quad**.
 - **Sounds:** a thud when a shape locks (heavier for a hard drop), a chime for line clears that rises with the number of lines, a fanfare for a Quad, the level-up sound, and an anvil at game over.
-- **Landing marker (optional, off by default):** for each column the shape covers, a thin glowing guide line runs down the board to a small glowing ledge where the shape will come to rest. It is not a copy of the piece. *Set in the setup menu, or with `/blockfall marker on|off`.*
+- **Landing marker (optional, off by default):** sparks traced along the outline of where the shape will land (five along every outside edge of the landing cells, on the board's front face), refreshed every 3 ticks. It is not a copy of the piece. *Set in the setup menu, or with `/blockfall marker on|off`.*
 - **Game over:** the stack crumbles from the top down, cells breaking with particles and falling away, until the board is empty. The board is never filled in.
 - **Block themes:** chosen in the setup menu. Each theme gives every shape a Minecraft material. No theme gives a shape its familiar color from other falling-block games (cyan I, yellow O, purple T and so on).
   - **Builder (default):** I bricks, O prismarine bricks, T oak planks, S purpur, Z lapis block, J honeycomb block, L quartz block, rubble cobbled deepslate.
@@ -131,7 +132,7 @@ In *Tetris Holding v. Xio Interactive* (D.N.J. 2012), a court found that a clone
 | --- | --- | --- |
 | Board size | 10 wide; heights 24, 18, 14; never 20 | Height changed; width kept, since the shapes are built around it |
 | Piece colors | Minecraft materials from a theme; no shape gets its familiar color | Changed |
-| Ghost piece | Optional landing marker: guide lines and ledges, off by default; never a copy of the piece | Changed |
+| Ghost piece | Optional landing marker: an outline of sparks, off by default; never a copy of the piece | Changed |
 | Next piece | Waits above the board in its drop path (and one more in the sky), not in a box beside the board | Changed |
 | Starting orientation | T, J and L enter point down | Changed |
 | Color change on lock | None; a cell keeps its material | Changed |
@@ -216,7 +217,7 @@ Build Blockfall in stages, each playable on its own, so every step can be tested
 6. **Setup menu:** difficulty, frame style, block theme. *Done Dec 7, 2026 (plus the landing marker option), tested in game.*
 7. **Saving and safety:** clear-space check, teardown, removing orphaned cells, and saving a game in progress across world reloads. *Done Dec 7, 2026, also with push-out and a safe pause for partly unloaded boards.*
 8. **Extras:** high scores, versus mode, console block, survival recipes. *Survival recipes, rewards, per-board high scores and spectator info built Dec 7, 2026; versus mode and the console block still to come.*
-9. **Polish after playtesting:** new frame styles, clearer Base-only edges and landing marker, next shapes nearer the board, ore-block theme, Remote pause key. *Built Dec 8, 2026; passes the smoke test, pending in-game test.*
+9. **Polish after playtesting:** new frame styles, clearer Base-only edges and landing marker, next shapes nearer the board, ore-block theme, Remote pause key. *Done Dec 8, 2026, tested in game; then the Light beams were lit and given a solid base, a Glass frame was added, and the landing marker went back to (many more) sparks. Pending in-game test.*
 
 ## Open decisions and future ideas
 

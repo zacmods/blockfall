@@ -4,7 +4,8 @@ import blockfall.core.Cell;
 import blockfall.fabric.block.CellMaterial;
 
 /**
- * Which material each shape (and rubble) uses. No theme gives a shape its familiar color from other
+ * Which material each shape (and rubble) uses. To change a theme, swap the materials below (order: I, O,
+ * T, S, Z, J, L, rubble); to add one, add a line here. New looks go in {@link CellMaterial}. No theme gives a shape its familiar color from other
  * falling-block games (cyan I, yellow O, purple T, green S, red Z, blue J, orange L).
  */
 public enum BlockTheme {
@@ -19,8 +20,9 @@ public enum BlockTheme {
 	TERRACOTTA("Terracotta", CellMaterial.YELLOW_TERRACOTTA, CellMaterial.CYAN_TERRACOTTA, CellMaterial.ORANGE_TERRACOTTA,
 			CellMaterial.RED_TERRACOTTA, CellMaterial.LIGHT_BLUE_TERRACOTTA, CellMaterial.LIME_TERRACOTTA,
 			CellMaterial.WHITE_TERRACOTTA, CellMaterial.BROWN_TERRACOTTA),
-	ORES("Ores", CellMaterial.COAL_ORE, CellMaterial.IRON_ORE, CellMaterial.COPPER_ORE, CellMaterial.GOLD_ORE,
-			CellMaterial.REDSTONE_ORE, CellMaterial.EMERALD_ORE, CellMaterial.DIAMOND_ORE, CellMaterial.COBBLESTONE);
+	ORES("Ore blocks", CellMaterial.REDSTONE_BLOCK, CellMaterial.DIAMOND_BLOCK, CellMaterial.GOLD_BLOCK,
+			CellMaterial.LAPIS_BLOCK, CellMaterial.EMERALD_BLOCK, CellMaterial.COPPER_BLOCK, CellMaterial.IRON_BLOCK,
+			CellMaterial.COAL_BLOCK);
 
 	private final String label;
 	private final CellMaterial[] materials; // I, O, T, S, Z, J, L, rubble

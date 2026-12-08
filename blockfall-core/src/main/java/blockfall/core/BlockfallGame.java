@@ -332,7 +332,10 @@ public final class BlockfallGame {
         }
 
         Shape shape = upcoming.poll();
-        upcoming.add(source.next());
+        // Keep the preview full (also tops up games saved with a shorter preview).
+        while (upcoming.size() < rules.previewCount()) {
+            upcoming.add(source.next());
+        }
 
         ActivePiece spawned = spawnPosition(shape);
 

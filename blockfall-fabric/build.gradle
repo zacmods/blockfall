@@ -33,6 +33,27 @@ dependencies {
 	include project(":blockfall-core")
 }
 
+// The Board Cell's block-state file is written from CellMaterial.java, so a new look only needs a line there.
+def generatedResources = layout.buildDirectory.dir("generated/resources")
+def cellMaterialSource = file("src/main/java/blockfall/fabric/block/CellMaterial.java")
+tasks.register("generateBoardCellStates") {
+	inputs.file(cellMaterialSource)
+	outputs.dir(generatedResources)
+	doLast {
+		def names = (cellMaterialSource.text =~ /(?m)^\t([A-Z][A-Z0-9_]*)\(/).collect { it[1].toLowerCase() }
+		if (names.isEmpty()) {
+			throw new GradleException("No materials found in CellMaterial.java")
+		}
+		def variants = names.collect { "    \"material=${it}\": { \"model\": \"minecraft:block/${it}\" }" }.join(",\n")
+		def out = generatedResources.get().file("assets/blockfall/blockstates/board_cell.json").asFile
+		out.parentFile.mkdirs()
+		out.text = "{\n  \"variants\": {\n${variants}\n  }\n}\n"
+	}
+}
+sourceSets.main.resources.srcDir(generatedResources)
+tasks.named("processResources") { dependsOn("generateBoardCellStates") }
+tasks.named("sourcesJar") { dependsOn("generateBoardCellStates") }
+
 processResources {
 	def version = project.version
 	inputs.property "version", version

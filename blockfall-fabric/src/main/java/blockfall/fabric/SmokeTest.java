@@ -108,9 +108,22 @@ public final class SmokeTest {
 					check(server, p.getY() == bottomY ? isFrame : level.getBlockState(p).isAir(),
 							"Base only frame wrong at " + p.toShortString());
 				}
-				pass("Easy board built with a Base-only frame, waiting for a key");
+				check(server, countTagged(level, BoardVisuals.DECOR_TAG) == 2,
+						"expected 2 Base-only edge lines, found " + countTagged(level, BoardVisuals.DECOR_TAG));
+				pass("Easy board built with a Base-only frame and its two edge lines, waiting for a key");
+				base.applySettings(new BoardSettings(Difficulty.EASY, FrameStyle.BEAMS, BlockTheme.WOOL, true));
+			}
+			case 47 -> {
+				check(server, countTagged(level, BoardVisuals.DECOR_TAG) == 14,
+						"expected 14 Light beam parts, found " + countTagged(level, BoardVisuals.DECOR_TAG));
+				for (BlockPos p : geometry.frame()) {
+					check(server, !level.getBlockState(p).is(ModBlocks.FRAME), "Light beams left a frame block at " + p.toShortString());
+				}
+				pass("Light beams: 14 glowing parts and no frame blocks");
+				base(level).applySettings(new BoardSettings(Difficulty.EASY, FrameStyle.BASE_ONLY, BlockTheme.WOOL, true));
 			}
 			case 50 -> {
+				check(server, countTagged(level, BoardVisuals.DECOR_TAG) == 2, "Base-only edge lines didn't come back");
 				level.setBlock(ORPHAN, ModBlocks.BOARD_CELL.defaultBlockState(), Block.UPDATE_ALL);
 				check(server, BoardOwnership.isOrphan(level, ORPHAN), "a lone Board Cell wasn't seen as an orphan");
 				BlockPos frame = geometry.cell(0, -1);
@@ -138,10 +151,11 @@ public final class SmokeTest {
 				GameBaseBlockEntity base = base(level);
 				check(server, base.isRunning(), "game not running after the countdown");
 				check(server, base.game().phase() == BlockfallGame.Phase.FALLING, "no shape falling at tick 120");
-				check(server, countDisplays(level, false) >= 8, "expected falling + waiting shape displays, found "
+				check(server, countDisplays(level, false) == 12, "expected the falling shape and two waiting shapes (12 displays), found "
 						+ countDisplays(level, false));
+				check(server, countTagged(level, BoardVisuals.GUIDE_TAG) >= 2, "landing marker is on but no guide lines");
 				check(server, countDisplays(level, true) == 1, "expected 1 score text, found " + countDisplays(level, true));
-				pass("countdown done: falling shape, waiting shape and score text are showing");
+				pass("countdown done: falling shape, both waiting shapes, landing guides and score text are showing");
 				base.tap(Input.LEFT);
 				base.tap(Input.ROTATE_CW);
 			}
@@ -201,8 +215,7 @@ public final class SmokeTest {
 				for (BlockPos p : geometry.footprint()) {
 					check(server, level.getBlockState(p).isAir(), "not air after breaking base at " + p.toShortString());
 				}
-				check(server, countDisplays(level, false) + countDisplays(level, true) == 0,
-						"display entities left after breaking base");
+				check(server, countTagged(level, BoardVisuals.TAG) == 0, "display entities left after breaking base");
 				pass("breaking the base removed frame, cells and displays");
 			}
 			case 280 -> {
@@ -265,6 +278,19 @@ public final class SmokeTest {
 				check(server, countDisplays(level, true) == 1, "expected 1 score text after reload, found "
 						+ countDisplays(level, true));
 				pass("no leftover display entities after the restart");
+				base.setPaused(true); // what the Remote's Pause key does
+			}
+			case 141 -> {
+				check(server, base(level).isWaitingToResume(), "pause didn't hold the game");
+				base(level).setPaused(false);
+			}
+			case 170 -> {
+				check(server, base(level).isWaitingToResume(), "carried on before the countdown finished");
+			}
+			case 210 -> {
+				check(server, !base(level).isWaitingToResume() && !base(level).game().isPaused(),
+						"didn't carry on after pause and countdown");
+				pass("pause holds the game; continuing counts down first");
 				Blockfall.LOGGER.info(PREFIX + "PASS phase 2");
 				finish(server);
 			}
@@ -293,10 +319,20 @@ public final class SmokeTest {
 		return n;
 	}
 
+	/** Score text displays, or (text false) the shapes' block displays. */
 	private static int countDisplays(ServerLevel level, boolean text) {
 		return text
 				? level.getEntities(EntityTypes.TEXT_DISPLAY, e -> e.entityTags().contains(BoardVisuals.TAG)).size()
-				: level.getEntities(EntityTypes.BLOCK_DISPLAY, e -> e.entityTags().contains(BoardVisuals.TAG)).size();
+				: countTagged(level, BoardVisuals.SHAPE_TAG);
+	}
+
+	/** Block displays (and, for the common tag, text displays) carrying a tag. */
+	private static int countTagged(ServerLevel level, String tag) {
+		int n = level.getEntities(EntityTypes.BLOCK_DISPLAY, e -> e.entityTags().contains(tag)).size();
+		if (tag.equals(BoardVisuals.TAG)) {
+			n += level.getEntities(EntityTypes.TEXT_DISPLAY, e -> e.entityTags().contains(tag)).size();
+		}
+		return n;
 	}
 
 	private static void pass(String what) {

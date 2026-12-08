@@ -13,7 +13,7 @@ package blockfall.core;
  * @param softDropTicksPerRow fall speed while soft drop is held
  * @param linesPerLevel       lines needed for each level up
  * @param hiddenRows          rows above the board where shapes can sit while entering
- * @param previewCount        how many upcoming shapes are shown (the one waiting in the sky)
+ * @param previewCount        how many upcoming shapes are shown (one just above the board, one high in the sky)
  */
 public record GameRules(
         int entryDelay,
@@ -27,7 +27,7 @@ public record GameRules(
         int hiddenRows,
         int previewCount) {
 
-    public static final GameRules DEFAULT = new GameRules(6, 10, 15, 10, 4, 1, 1, 10, 2, 1);
+    public static final GameRules DEFAULT = new GameRules(6, 10, 15, 10, 4, 1, 1, 10, 2, 2);
 
     /** Ticks per row for levels 1 to 15. Level 15 and above fall one row per tick. */
     private static final int[] GRAVITY = {20, 16, 13, 11, 9, 7, 6, 5, 4, 4, 3, 3, 2, 2, 1};

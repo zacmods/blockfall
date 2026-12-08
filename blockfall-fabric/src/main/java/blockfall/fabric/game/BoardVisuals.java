@@ -14,7 +14,9 @@ import com.mojang.math.Transformation;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -24,35 +26,51 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Brightness;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * Everything on a board that isn't a Board Cell block: the falling shape and the waiting shape (block
- * display entities), effects and sounds, the score text and the optional landing marker.
+ * Everything on a board that isn't a Board Cell or Frame block: the falling shape and the two waiting
+ * shapes (block display entities), the frame decorations of the Light beams and Base only styles,
+ * the landing guide lines, effects and sounds, and the score text.
  *
- * <p>All of it is vanilla entities, particles and sounds sent from the server. The entities are
- * tagged with this board's position so leftovers from before a reload can be found and removed.
+ * <p>All of it is vanilla entities, particles and sounds sent from the server. Every entity is tagged
+ * with this board's position (and its kind), so leftovers from before a reload can be found and removed.
  */
 public final class BoardVisuals {
 	/** Tag on every Blockfall display entity. */
 	public static final String TAG = "blockfall";
-	/** How high above the board the next shape waits. */
-	private static final int SKY_LIFT = 14;
+	/** Extra tags by kind, so each kind can be counted or cleared on its own. */
+	public static final String SHAPE_TAG = "blockfall_shape";
+	public static final String DECOR_TAG = "blockfall_decor";
+	public static final String GUIDE_TAG = "blockfall_guide";
+
+	/**
+	 * How far above its entering spot each waiting shape sits: the next one just above the top of the
+	 * board, the one after it high in the sky. When a shape enters, each moves down one place.
+	 */
+	private static final int[] WAIT_LIFTS = {3, 14};
 	/** Ticks a display takes to glide to a new position. */
 	private static final int GLIDE_TICKS = 3;
 	private static final float VIEW_RANGE = 3.0f;
-	private static final int MARKER_INTERVAL = 4;
+	/** Width of the landing guide lines and the Base only edge lines, in blocks. */
+	private static final float LINE = 0.08f;
+	private static final float EDGE_LINE = 0.14f;
+	/** Width of the Light beams, in blocks. */
+	private static final float BEAM = 0.84f;
 
-	private final String boardTag;
-	/** Four block displays showing one shape, and the block they show. */
-	private static final class ShapeDisplays {
+	/** Some block displays showing one thing, and the block they show. */
+	private static final class Displays {
 		final List<Display.BlockDisplay> parts = new ArrayList<>();
 		BlockState look;
+		/** What these displays were built for, to know when to rebuild them. */
+		String key = "";
 
 		void discard() {
 			for (Display.BlockDisplay d : parts) {
@@ -60,12 +78,21 @@ public final class BoardVisuals {
 			}
 			parts.clear();
 			look = null;
+			key = "";
+		}
+
+		boolean intact() {
+			return parts.stream().noneMatch(Entity::isRemoved);
 		}
 	}
 
-	private ShapeDisplays falling = new ShapeDisplays();
-	private ShapeDisplays waiting = new ShapeDisplays();
-	private Shape waitingShape;
+	private final String boardTag;
+	private Displays falling = new Displays();
+	/** The waiting shapes, next first, and which shape each shows. */
+	private final Displays[] waiting = {new Displays(), new Displays()};
+	private final Shape[] waitingShapes = new Shape[WAIT_LIFTS.length];
+	private final Displays frameDecor = new Displays();
+	private final Displays guides = new Displays();
 	private Display.TextDisplay scoreText;
 	private String shownText = "";
 	private String idleText = "Blockfall";
@@ -74,10 +101,8 @@ public final class BoardVisuals {
 	/** Extra line under the score, e.g. "Paused / Press a game key" or a countdown number. */
 	private String note;
 	private int enteringTicks;
-	private int markerTimer;
 	private boolean markerEnabled;
 	private BlockTheme theme = BlockTheme.BUILDER;
-	private int sideMarkTimer;
 	/** Cells of rows being cleared, remembered so they can burst when the rows collapse. */
 	private final List<BlockPos> burstPositions = new ArrayList<>();
 	private final List<BlockState> burstLooks = new ArrayList<>();
@@ -98,19 +123,65 @@ public final class BoardVisuals {
 		this.theme = theme;
 	}
 
-	/** For the "Base only" frame: faint particles mark where the side walls would be. */
-	public void markSideWalls(ServerLevel level, BoardGeometry geometry) {
-		if (--sideMarkTimer > 0) {
+	public void setGameHeader(String header) {
+		this.gameHeader = header;
+	}
+
+	public void setNote(String note) {
+		this.note = note;
+	}
+
+	/** The idle text shown on a board with no game, e.g. after building it. */
+	public void setIdleText(String text) {
+		idleText = text;
+	}
+
+	// ------------------------------------------------------------------ frame decorations
+
+	/**
+	 * Draws the display-entity parts of a frame style: glowing glass beams for Light beams, a thin
+	 * glowing line down each side edge for Base only, nothing for the others. Rebuilt only when the
+	 * style or board changes, or a part went missing.
+	 */
+	public void updateFrameDecor(ServerLevel level, BoardGeometry geometry, FrameStyle style) {
+		String key = style + "/" + geometry.visibleHeight() + "/" + geometry.facing() + "/" + geometry.base();
+		if (key.equals(frameDecor.key) && frameDecor.intact()) {
 			return;
 		}
-		sideMarkTimer = 10;
-		for (int y = 0; y < geometry.visibleHeight(); y += 2) {
+		frameDecor.discard();
+		Direction right = geometry.facing().getClockWise();
+		boolean alongX = right.getAxis() == Direction.Axis.X;
+		float height = geometry.visibleHeight();
+		if (style == FrameStyle.BEAMS) {
+			BlockState glass = Blocks.STAINED_GLASS.lightBlue().defaultBlockState();
+			float pad = (1 - BEAM) / 2;
 			for (int x : new int[] {-1, geometry.width()}) {
-				BlockPos p = geometry.cell(x, y);
-				level.sendParticles(ParticleTypes.WAX_OFF, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5,
-						1, 0.2, 0.4, 0.2, 0);
+				BlockPos p = geometry.cell(x, 0);
+				frameDecor.parts.add(spawnShaped(level, glass, p, new Vector3f(pad, 0, pad),
+						new Vector3f(BEAM, height, BEAM), DECOR_TAG));
+			}
+			for (int x = -1; x <= geometry.width(); x++) {
+				BlockPos p = geometry.cell(x, -1);
+				// Full length along the board so the base reads as one beam; the same thickness as the sides.
+				frameDecor.parts.add(spawnShaped(level, glass, p,
+						alongX ? new Vector3f(0, pad, pad) : new Vector3f(pad, pad, 0),
+						alongX ? new Vector3f(1, BEAM, BEAM) : new Vector3f(BEAM, BEAM, 1), DECOR_TAG));
+			}
+		} else if (style == FrameStyle.BASE_ONLY) {
+			BlockState white = Blocks.CONCRETE.white().defaultBlockState();
+			float depth = (1 - EDGE_LINE) / 2;
+			for (int x : new int[] {-1, geometry.width()}) {
+				// Hug the face of the side column that touches the playfield, so the line is the edge.
+				boolean towardRight = x == -1;
+				boolean positive = (right.getStepX() + right.getStepZ()) > 0;
+				float along = towardRight == positive ? 1 - EDGE_LINE : 0;
+				BlockPos p = geometry.cell(x, 0);
+				Vector3f offset = alongX ? new Vector3f(along, 0, depth) : new Vector3f(depth, 0, along);
+				frameDecor.parts.add(spawnShaped(level, white, p, offset,
+						new Vector3f(EDGE_LINE, height, EDGE_LINE), DECOR_TAG));
 			}
 		}
+		frameDecor.key = key;
 	}
 
 	// ------------------------------------------------------------------ events
@@ -118,17 +189,23 @@ public final class BoardVisuals {
 	public void onEvent(ServerLevel level, BoardGeometry geometry, BlockfallGame game, GameEvent event) {
 		switch (event) {
 			case GameEvent.PieceSpawned spawned -> {
-				// The waiting shape has just finished its drop: it becomes the falling shape.
+				// The next shape has just finished its drop: it becomes the falling shape, and the
+				// shapes behind it move up a place.
 				falling.discard();
-				if (waitingShape == spawned.shape() && waiting.parts.size() == 4) {
-					ShapeDisplays dropped = waiting;
-					waiting = falling;
+				if (waitingShapes[0] == spawned.shape() && waiting[0].parts.size() == 4) {
+					Displays dropped = waiting[0];
+					for (int i = 0; i < waiting.length - 1; i++) {
+						waiting[i] = waiting[i + 1];
+						waitingShapes[i] = waitingShapes[i + 1];
+					}
+					waiting[waiting.length - 1] = falling;
+					waitingShapes[waiting.length - 1] = null;
 					falling = dropped;
-					waitingShape = null;
 				}
 			}
 			case GameEvent.PieceLocked locked -> {
 				falling.discard();
+				guides.discard();
 				BlockPos at = geometry.cell(locked.cells().get(0).x(), locked.cells().get(0).y());
 				play(level, at, SoundEvents.STONE_PLACE, locked.hardDropped() ? 1.0f : 0.6f, locked.hardDropped() ? 0.8f : 1.0f);
 			}
@@ -166,9 +243,7 @@ public final class BoardVisuals {
 			case GameEvent.LevelUp up -> play(level, geometry.cell(geometry.width() / 2, geometry.visibleHeight() / 2),
 					SoundEvents.PLAYER_LEVELUP, 1.0f, 1.0f);
 			case GameEvent.GameOver over -> {
-				falling.discard();
-				waiting.discard();
-				waitingShape = null;
+				discardShapes();
 				idleText = (over.reason() == GameEvent.Reason.STOPPED ? "Stopped" : "Game over")
 						+ "\nScore " + over.score() + "\nLines " + over.lines() + "\nLevel " + over.level();
 				play(level, geometry.cell(geometry.width() / 2, 0),
@@ -185,9 +260,7 @@ public final class BoardVisuals {
 	/** Moves the shapes to where the game says they are. {@code game} is null when no game is running. */
 	public void update(ServerLevel level, BoardGeometry geometry, BlockfallGame game) {
 		if (game == null || game.isOver()) {
-			falling.discard();
-			waiting.discard();
-			waitingShape = null;
+			discardShapes();
 			updateText(level, geometry, idleText);
 			return;
 		}
@@ -198,46 +271,49 @@ public final class BoardVisuals {
 			moveTo(falling, piece.cells(), geometry, 0);
 		}, falling::discard);
 
-		// The waiting shape: up in the sky, then dropping in while the game waits to bring it in.
-		Shape next = game.nextShapes().isEmpty() ? null : game.nextShapes().get(0);
-		if (next == null) {
-			waiting.discard();
-			waitingShape = null;
+		// The waiting shapes. While the game waits to bring the next one in, each drops one place:
+		// the next one into the board, the one in the sky down to just above the board.
+		boolean entering = game.phase() == BlockfallGame.Phase.ENTERING;
+		double progress = 0;
+		if (entering) {
+			enteringTicks++;
+			double p = Math.min(1.0, (double) enteringTicks / Math.max(1, GameRules.DEFAULT.entryDelay()));
+			progress = p * p; // speeds up as it falls
 		} else {
-			List<Pos> landing = game.spawnPosition(next).cells();
-			int lift = skyLift(level, geometry, landing);
-			double offset;
-			if (game.phase() == BlockfallGame.Phase.ENTERING) {
-				enteringTicks++;
-				double p = Math.min(1.0, (double) enteringTicks / Math.max(1, GameRules.DEFAULT.entryDelay()));
-				offset = lift * (1.0 - p * p); // speeds up as it falls
-			} else {
-				enteringTicks = 0;
-				offset = lift;
+			enteringTicks = 0;
+		}
+		List<Shape> next = game.nextShapes();
+		for (int i = 0; i < waiting.length; i++) {
+			if (i >= next.size()) {
+				waiting[i].discard();
+				waitingShapes[i] = null;
+				continue;
 			}
-			if (waitingShape != next || waiting.parts.size() != 4) {
-				waiting.discard();
-				ensureShape(level, waiting, next, landing, geometry, offset);
-				waitingShape = next;
+			Shape shape = next.get(i);
+			List<Pos> landing = game.spawnPosition(shape).cells();
+			int from = clampLift(level, geometry, landing, WAIT_LIFTS[i]);
+			int to = i == 0 ? 0 : clampLift(level, geometry, landing, WAIT_LIFTS[i - 1]);
+			double offset = from + (to - from) * progress;
+			if (waitingShapes[i] != shape || waiting[i].parts.size() != 4) {
+				waiting[i].discard();
+				ensureShape(level, waiting[i], shape, landing, geometry, offset);
+				waitingShapes[i] = shape;
 				BlockPos top = geometry.cell(geometry.width() / 2, landing.get(0).y());
 				level.sendParticles(ParticleTypes.POOF, top.getX() + 0.5, top.getY() + offset + 0.5, top.getZ() + 0.5,
 						12, 1.0, 0.5, 1.0, 0.02);
 			}
-			moveTo(waiting, landing, geometry, offset);
+			moveTo(waiting[i], landing, geometry, offset);
 		}
 
 		updateText(level, geometry, (gameHeader != null && !gameHeader.equals("?") ? gameHeader + "\n" : "")
 				+ "Score " + game.score() + "\nLines " + game.lines() + "\nLevel " + game.level()
 				+ (note != null ? "\n\n" + note : game.isPaused() ? "\n(paused)" : ""));
 
-		if (markerEnabled && game.phase() == BlockfallGame.Phase.FALLING && --markerTimer <= 0) {
-			markerTimer = MARKER_INTERVAL;
-			showLandingMarker(level, geometry, game.landingCells());
+		if (markerEnabled && game.phase() == BlockfallGame.Phase.FALLING) {
+			updateGuides(level, geometry, game.landingCells());
+		} else {
+			guides.discard();
 		}
-	}
-
-	public void setGameHeader(String header) {
-		this.gameHeader = header;
 	}
 
 	/** A new high score: a burst of totem sparkles and fireworks over the board, and a fanfare. */
@@ -250,22 +326,53 @@ public final class BoardVisuals {
 		play(level, top, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 2.0f, 1.0f);
 	}
 
-	public void setNote(String note) {
-		this.note = note;
-	}
+	// ------------------------------------------------------------------ landing guide lines
 
-	/** The idle text shown on a board with no game, e.g. after building it. */
-	public void setIdleText(String text) {
-		idleText = text;
+	/**
+	 * The landing marker: for each column the shape covers, a thin glowing line running down the
+	 * board to a small glowing ledge where the shape will come to rest in that column. It shows the
+	 * landing spot clearly from a distance without being a copy of the shape.
+	 */
+	private void updateGuides(ServerLevel level, BoardGeometry geometry, List<Pos> landing) {
+		Map<Integer, Integer> lowest = new TreeMap<>();
+		for (Pos c : landing) {
+			lowest.merge(c.x(), c.y(), Math::min);
+		}
+		String key = lowest.toString();
+		if (key.equals(guides.key) && guides.intact()) {
+			return;
+		}
+		guides.discard();
+		BlockState glow = Blocks.CONCRETE.white().defaultBlockState();
+		for (Map.Entry<Integer, Integer> column : lowest.entrySet()) {
+			int x = column.getKey();
+			int y = column.getValue();
+			BlockPos p = geometry.cell(x, y);
+			float length = Math.max(0.5f, geometry.visibleHeight() - y);
+			float mid = (1 - LINE) / 2;
+			guides.parts.add(spawnShaped(level, glow, p, new Vector3f(mid, 0, mid),
+					new Vector3f(LINE, length, LINE), GUIDE_TAG));
+			guides.parts.add(spawnShaped(level, glow, p, new Vector3f(0.04f, 0.01f, 0.04f),
+					new Vector3f(0.92f, 0.06f, 0.92f), GUIDE_TAG));
+		}
+		guides.key = key;
 	}
 
 	// ------------------------------------------------------------------ cleanup
 
+	private void discardShapes() {
+		falling.discard();
+		for (int i = 0; i < waiting.length; i++) {
+			waiting[i].discard();
+			waitingShapes[i] = null;
+		}
+		guides.discard();
+	}
+
 	/** Removes every entity this board made. */
 	public void removeAll() {
-		falling.discard();
-		waiting.discard();
-		waitingShape = null;
+		discardShapes();
+		frameDecor.discard();
 		if (scoreText != null) {
 			scoreText.discard();
 			scoreText = null;
@@ -281,7 +388,11 @@ public final class BoardVisuals {
 			shownText = "";
 		}
 		Set<Entity> owned = new HashSet<>(falling.parts);
-		owned.addAll(waiting.parts);
+		for (Displays w : waiting) {
+			owned.addAll(w.parts);
+		}
+		owned.addAll(frameDecor.parts);
+		owned.addAll(guides.parts);
 		if (scoreText != null) {
 			owned.add(scoreText);
 		}
@@ -310,12 +421,10 @@ public final class BoardVisuals {
 
 	// ------------------------------------------------------------------ helpers
 
-	private void ensureShape(ServerLevel level, ShapeDisplays displays, Shape shape, List<Pos> cells,
+	private void ensureShape(ServerLevel level, Displays displays, Shape shape, List<Pos> cells,
 			BoardGeometry geometry, double yOffset) {
 		BlockState look = theme.material(shape.cell()).vanillaLook();
-		boolean ok = displays.look == look && displays.parts.size() == cells.size()
-				&& displays.parts.stream().noneMatch(Entity::isRemoved);
-		if (ok) {
+		if (displays.look == look && displays.parts.size() == cells.size() && displays.intact()) {
 			return;
 		}
 		displays.discard();
@@ -326,7 +435,7 @@ public final class BoardVisuals {
 		displays.look = look;
 	}
 
-	private static void moveTo(ShapeDisplays shape, List<Pos> cells, BoardGeometry geometry, double yOffset) {
+	private static void moveTo(Displays shape, List<Pos> cells, BoardGeometry geometry, double yOffset) {
 		List<Display.BlockDisplay> displays = shape.parts;
 		for (int i = 0; i < displays.size() && i < cells.size(); i++) {
 			BlockPos p = geometry.cell(cells.get(i).x(), cells.get(i).y());
@@ -340,6 +449,7 @@ public final class BoardVisuals {
 		}
 	}
 
+	/** A full-size block display that glides when moved: for shapes. */
 	private Display.BlockDisplay spawnBlock(ServerLevel level, BlockState look, double x, double y, double z) {
 		Display.BlockDisplay d = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
 		((BlockDisplayAccessor) d).blockfall$setBlockState(look);
@@ -347,6 +457,24 @@ public final class BoardVisuals {
 		((DisplayAccessor) d).blockfall$setViewRange(VIEW_RANGE);
 		d.setPos(x, y, z);
 		d.addTag(TAG);
+		d.addTag(SHAPE_TAG);
+		d.addTag(boardTag);
+		level.addFreshEntity(d);
+		return d;
+	}
+
+	/** A scaled, always fully lit block display at a block's corner: for lines, ledges and beams. */
+	private Display.BlockDisplay spawnShaped(ServerLevel level, BlockState look, BlockPos at, Vector3f offset,
+			Vector3f scale, String kindTag) {
+		Display.BlockDisplay d = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
+		((BlockDisplayAccessor) d).blockfall$setBlockState(look);
+		DisplayAccessor display = (DisplayAccessor) d;
+		display.blockfall$setTransformation(new Transformation(offset, new Quaternionf(), scale, new Quaternionf()));
+		display.blockfall$setBrightnessOverride(Brightness.FULL_BRIGHT);
+		display.blockfall$setViewRange(VIEW_RANGE);
+		d.setPos(at.getX(), at.getY(), at.getZ());
+		d.addTag(TAG);
+		d.addTag(kindTag);
 		d.addTag(boardTag);
 		level.addFreshEntity(d);
 		return d;
@@ -377,13 +505,13 @@ public final class BoardVisuals {
 		}
 	}
 
-	/** Never lets the waiting shape go above the world's height limit. */
-	private static int skyLift(ServerLevel level, BoardGeometry geometry, List<Pos> cells) {
+	/** A waiting spot's height above its entering spot, kept under the world's height limit. */
+	private static int clampLift(ServerLevel level, BoardGeometry geometry, List<Pos> cells, int lift) {
 		int top = Integer.MIN_VALUE;
 		for (Pos c : cells) {
 			top = Math.max(top, geometry.cell(c.x(), c.y()).getY());
 		}
-		return Math.max(0, Math.min(SKY_LIFT, level.getMaxY() - 1 - top));
+		return Math.max(0, Math.min(lift, level.getMaxY() - 1 - top));
 	}
 
 	private static void sparkleRow(ServerLevel level, BoardGeometry geometry, int row) {
@@ -399,23 +527,6 @@ public final class BoardVisuals {
 	private static void burst(ServerLevel level, BlockPos pos, BlockState look, int count) {
 		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, look),
 				pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, count, 0.3, 0.3, 0.3, 0.1);
-	}
-
-	private static void showLandingMarker(ServerLevel level, BoardGeometry geometry, List<Pos> cells) {
-		Direction right = geometry.facing().getClockWise();
-		for (Pos c : cells) {
-			BlockPos p = geometry.cell(c.x(), c.y());
-			double cx = p.getX() + 0.5;
-			double cy = p.getY() + 0.5;
-			double cz = p.getZ() + 0.5;
-			for (int sx = -1; sx <= 1; sx += 2) {
-				for (int sy = -1; sy <= 1; sy += 2) {
-					level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
-							cx + 0.5 * sx * right.getStepX(), cy + 0.5 * sy, cz + 0.5 * sx * right.getStepZ(),
-							1, 0, 0, 0, 0);
-				}
-			}
-		}
 	}
 
 	private static void play(ServerLevel level, BlockPos pos, SoundEvent sound, float volume, float pitch) {

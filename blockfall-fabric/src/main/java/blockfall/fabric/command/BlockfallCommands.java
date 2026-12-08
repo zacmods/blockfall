@@ -50,7 +50,7 @@ public final class BlockfallCommands {
 						})))
 						.then(Commands.literal("resume").executes(c -> withBase(c, base -> {
 							base.setPaused(false);
-							return "Resumed.";
+							return "Carrying on after the countdown.";
 						})))
 						.then(Commands.literal("status").executes(c -> withBase(c, BlockfallCommands::status)))
 						.then(Commands.literal("marker")

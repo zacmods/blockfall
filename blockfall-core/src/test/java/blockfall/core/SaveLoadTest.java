@@ -82,6 +82,24 @@ class SaveLoadTest {
     }
 
     @Test
+    void anOlderSaveWithOneUpcomingShapeFillsUpToTwo() {
+        BlockfallGame g = BlockfallGame.create(Difficulty.NORMAL, 8);
+        g.start();
+        play(g, 0, 30);
+        String saved = g.save();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("upcoming=([A-Z]+);").matcher(saved);
+        assertTrue(m.find());
+        String older = saved.replace(m.group(0), "upcoming=" + m.group(1).charAt(0) + ";");
+        BlockfallGame loaded = BlockfallGame.load(older);
+        assertEquals(1, loaded.nextShapes().size());
+        loaded.press(Input.HARD_DROP);
+        for (int i = 0; i < 40 && loaded.phase() != BlockfallGame.Phase.FALLING || i < 2; i++) {
+            loaded.tick();
+        }
+        assertEquals(2, loaded.nextShapes().size());
+    }
+
+    @Test
     void damagedOrUnknownSavesAreRejected() {
         assertThrows(IllegalArgumentException.class, () -> BlockfallGame.load(""));
         assertThrows(IllegalArgumentException.class, () -> BlockfallGame.load("v=99;"));

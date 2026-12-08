@@ -1,6 +1,7 @@
 package blockfall.fabric.mixin;
 
 import com.mojang.math.Transformation;
+import net.minecraft.util.Brightness;
 import net.minecraft.world.entity.Display;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
@@ -19,4 +20,7 @@ public interface DisplayAccessor {
 
 	@Invoker("setViewRange")
 	void blockfall$setViewRange(float range);
+
+	@Invoker("setBrightnessOverride")
+	void blockfall$setBrightnessOverride(Brightness brightness);
 }

@@ -13,6 +13,7 @@ import blockfall.core.HighScores;
 import blockfall.fabric.Blockfall;
 import blockfall.fabric.block.BoardCellBlock;
 import blockfall.fabric.block.CellMaterial;
+import blockfall.fabric.block.FrameBlock;
 import blockfall.fabric.block.GameBaseBlock;
 import blockfall.fabric.block.ModBlocks;
 import blockfall.fabric.game.BoardGeometry;
@@ -89,7 +90,7 @@ public class GameBaseBlockEntity extends BlockEntity {
 	/** Ticks left in the 3-2-1 countdown, or -1 when not counting down. */
 	private int countdown = -1;
 	private static final int COUNTDOWN_TICKS = 60;
-	private static final String RESUME_NOTE = "Paused\nPress a game key\nto continue";
+	private static final String RESUME_NOTE = "Paused\nAny game key: continue\nSneak + Pause: stop";
 	/** This board's best games. Saved. */
 	private HighScores highScores = new HighScores();
 	/** Who is playing the current game (the player whose key started it), for rewards and the high-score table. */
@@ -138,9 +139,6 @@ public class GameBaseBlockEntity extends BlockEntity {
 			return;
 		}
 		BoardGeometry geometry = geometry(builtHeight);
-		if (settings.frame() == FrameStyle.BASE_ONLY) {
-			visuals.markSideWalls(level, geometry);
-		}
 		if (--frameCheckTimer <= 0) {
 			frameCheckTimer = FRAME_CHECK_INTERVAL;
 			drawFrame(level);
@@ -479,9 +477,44 @@ public class GameBaseBlockEntity extends BlockEntity {
 		}
 	}
 
+	/** Pause holds the game until a key (or resume); resume carries on after the countdown. */
 	public void setPaused(boolean paused) {
-		if (game != null) {
-			game.setPaused(paused);
+		if (game == null || game.isOver()) {
+			return;
+		}
+		if (paused) {
+			if (!resumePending) {
+				holdForResume();
+			}
+		} else if (resumePending) {
+			beginCountdown(null);
+		}
+	}
+
+	/**
+	 * The Remote's Pause key, from wherever the player is: pauses the game; pressed again (or any
+	 * game key) it carries on after the 3-2-1 countdown, so there's time to get back into position.
+	 */
+	public void remotePause(ServerPlayer player) {
+		if (game == null || game.isOver()) {
+			player.sendOverlayMessage(Component.literal(isReady() ? "Press a game key to start." : "No game running."));
+			return;
+		}
+		if (resumePending) {
+			beginCountdown(player);
+		} else {
+			holdForResume();
+			player.sendOverlayMessage(Component.literal("Paused. Pause or any game key: continue. Sneak + Pause: stop."));
+		}
+	}
+
+	/** Sneak + the Remote's Pause key: stops a paused game, or cancels a board waiting to start. */
+	public void remoteStop(ServerPlayer player) {
+		if (game != null && !game.isOver() && !resumePending) {
+			player.sendOverlayMessage(Component.literal("Pause first, then Sneak + Pause to stop."));
+		} else if (game != null || isReady()) {
+			stop();
+			player.sendOverlayMessage(Component.literal("Stopped."));
 		}
 	}
 
@@ -571,18 +604,16 @@ public class GameBaseBlockEntity extends BlockEntity {
 		if (builtHeight == 0) {
 			return;
 		}
-		BlockState frame = ModBlocks.FRAME.defaultBlockState();
+		FrameStyle style = settings.frame();
+		FrameBlock.Look look = style.blockLook();
+		BlockState frame = look == null ? null : ModBlocks.FRAME.defaultBlockState().setValue(FrameBlock.LOOK, look);
 		BoardGeometry geometry = geometry(builtHeight);
 		int bottomY = geometry.cell(0, -1).getY();
 		for (BlockPos p : geometry.frame()) {
-			boolean wanted = switch (settings.frame()) {
-				case FULL -> true;
-				case BASE_ONLY -> p.getY() == bottomY;
-				case INVISIBLE -> false;
-			};
+			boolean wanted = frame != null && (style.solidSides() || p.getY() == bottomY);
 			BlockState current = level.getBlockState(p);
-			if (wanted && !current.is(ModBlocks.FRAME)) {
-				if (!current.isAir()) {
+			if (wanted && current != frame) {
+				if (!current.isAir() && !current.is(ModBlocks.FRAME)) {
 					level.destroyBlock(p, true);
 				}
 				level.setBlock(p, frame, Block.UPDATE_ALL);
@@ -590,7 +621,9 @@ public class GameBaseBlockEntity extends BlockEntity {
 				level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 			}
 		}
+		visuals.updateFrameDecor(level, geometry, style);
 	}
+
 
 	/** Sets every board square in the world to what the game's grid says. */
 	private void drawPlayfield(ServerLevel level) {

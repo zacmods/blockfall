@@ -9,9 +9,12 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * What a Board Cell looks like. Each value borrows a vanilla block's model, so a cell looks like
  * that block but is still a Board Cell: it drops nothing and only the game can place or remove it.
- * Themes ({@link blockfall.fabric.game.BlockTheme}) pick which of these each shape uses. In 26.3, dyed
- * blocks come in color collections ({@code Blocks.WOOL.pink()}); their ids, and so their models, are
- * still the familiar ones ({@code minecraft:pink_wool}).
+ * Themes ({@link blockfall.fabric.game.BlockTheme}) pick which of these each shape uses.
+ *
+ * <p>To add a look: add a value here named exactly like the vanilla block's id (PINK_WOOL for
+ * minecraft:pink_wool), with that block. The build writes the Board Cell's block-state file from this
+ * list, so nothing else needs editing. In 26.3, dyed blocks come in color collections
+ * ({@code Blocks.WOOL.pink()}) and copper in a weathering collection ({@code Blocks.COPPER_BLOCK.unaffected()}).
  */
 public enum CellMaterial implements StringRepresentable {
 	// Builder
@@ -50,15 +53,14 @@ public enum CellMaterial implements StringRepresentable {
 	LIME_TERRACOTTA(Blocks.DYED_TERRACOTTA.lime()),
 	WHITE_TERRACOTTA(Blocks.DYED_TERRACOTTA.white()),
 	BROWN_TERRACOTTA(Blocks.DYED_TERRACOTTA.brown()),
-	// Ores (cosmetic only: Board Cells drop nothing)
-	COAL_ORE(Blocks.COAL_ORE),
-	IRON_ORE(Blocks.IRON_ORE),
-	COPPER_ORE(Blocks.COPPER_ORE),
-	GOLD_ORE(Blocks.GOLD_ORE),
-	REDSTONE_ORE(Blocks.REDSTONE_ORE),
-	EMERALD_ORE(Blocks.EMERALD_ORE),
-	DIAMOND_ORE(Blocks.DIAMOND_ORE),
-	COBBLESTONE(Blocks.COBBLESTONE),
+	// Ore blocks (cosmetic only: Board Cells drop nothing). Lapis block is shared with Builder.
+	REDSTONE_BLOCK(Blocks.REDSTONE_BLOCK),
+	DIAMOND_BLOCK(Blocks.DIAMOND_BLOCK),
+	GOLD_BLOCK(Blocks.GOLD_BLOCK),
+	EMERALD_BLOCK(Blocks.EMERALD_BLOCK),
+	COPPER_BLOCK(Blocks.COPPER_BLOCK.unaffected()),
+	IRON_BLOCK(Blocks.IRON_BLOCK),
+	COAL_BLOCK(Blocks.COAL_BLOCK),
 	/** Rows being cleared flash with this for a moment, in every theme. */
 	SEA_LANTERN(Blocks.SEA_LANTERN);
 

@@ -128,8 +128,8 @@ class BlockfallGameTest {
         untilFalling(g);
         GameEvent.PieceSpawned spawned = eventsOf(g.drainEvents(), GameEvent.PieceSpawned.class).get(0);
         assertEquals(Shape.T, spawned.shape());
-        assertEquals(List.of(Shape.S), spawned.next());
-        assertEquals(List.of(Shape.S), g.nextShapes());
+        assertEquals(List.of(Shape.S, Shape.Z), spawned.next());
+        assertEquals(List.of(Shape.S, Shape.Z), g.nextShapes());
     }
 
     @Test
@@ -346,7 +346,7 @@ class BlockfallGameTest {
 
     @Test
     void lockDelayRestartsAreLimited() {
-        GameRules noResets = new GameRules(6, 10, 0, 10, 4, 1, 1, 10, 2, 1);
+        GameRules noResets = new GameRules(6, 10, 0, 10, 4, 1, 1, 10, 2, 2);
         assertEquals(ticksToLockWithoutMoving(noResets), ticksToLockWithOneMove(noResets));
     }
 

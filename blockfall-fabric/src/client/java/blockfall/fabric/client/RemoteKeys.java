@@ -4,6 +4,7 @@ import blockfall.core.Input;
 import blockfall.fabric.Blockfall;
 import blockfall.fabric.block.ModBlocks;
 import blockfall.fabric.item.ModItems;
+import blockfall.fabric.network.RemoteActionPayload;
 import blockfall.fabric.network.RemoteInputPayload;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -36,6 +37,8 @@ public final class RemoteKeys {
 	private static final KeyMapping ROTATE = key("rotate", InputConstants.KEY_UP);
 	private static final KeyMapping ROTATE_BACK = key("rotate_back", InputConstants.UNKNOWN.getValue());
 	private static final KeyMapping HARD_DROP = key("hard_drop", InputConstants.UNKNOWN.getValue());
+	/** Pause or carry on from anywhere in range; with Sneak, stop a paused game. */
+	private static final KeyMapping PAUSE = key("pause", InputConstants.KEY_BACKSPACE);
 
 	private static final KeyMapping[] HELD_KEYS = {LEFT, RIGHT, SOFT_DROP};
 	private static final Input[] HELD_INPUTS = {Input.LEFT, Input.RIGHT, Input.SOFT_DROP};
@@ -64,7 +67,7 @@ public final class RemoteKeys {
 		if (!active) {
 			releaseHeld();
 			// Throw away presses made while the Remote wasn't active, so they don't fire later.
-			for (KeyMapping k : new KeyMapping[] {LEFT, RIGHT, SOFT_DROP, ROTATE, ROTATE_BACK, HARD_DROP}) {
+			for (KeyMapping k : new KeyMapping[] {LEFT, RIGHT, SOFT_DROP, ROTATE, ROTATE_BACK, HARD_DROP, PAUSE}) {
 				while (k.consumeClick()) {
 					// discard
 				}
@@ -97,6 +100,10 @@ public final class RemoteKeys {
 		}
 		while (HARD_DROP.consumeClick()) {
 			send(Input.HARD_DROP, true);
+		}
+		while (PAUSE.consumeClick()) {
+			ClientPlayNetworking.send(new RemoteActionPayload(
+					player.isShiftKeyDown() ? RemoteActionPayload.STOP : RemoteActionPayload.PAUSE));
 		}
 		while (mc.options.keyAttack.consumeClick()) {
 			send(Input.ROTATE_CW, true);

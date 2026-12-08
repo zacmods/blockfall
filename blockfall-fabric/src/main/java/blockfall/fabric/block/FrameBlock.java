@@ -1,19 +1,42 @@
 package blockfall.fabric.block;
 
 import blockfall.fabric.game.BoardOwnership;
+import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 /**
  * The board's frame. Only the game places and removes it; no item, no drops, bedrock-tough. If its
- * Game Base is gone, it removes itself on a random tick.
+ * Game Base is gone, it removes itself on a random tick. {@link #LOOK} picks how it looks.
  */
 public class FrameBlock extends Block {
+	/** The solid frame looks. Each maps to a model in the frame's block-state file. */
+	public enum Look implements StringRepresentable {
+		METAL,
+		COPPER;
+
+		@Override
+		public String getSerializedName() {
+			return name().toLowerCase(Locale.ROOT);
+		}
+	}
+
+	public static final EnumProperty<Look> LOOK = EnumProperty.create("look", Look.class);
+
 	public FrameBlock(Properties properties) {
 		super(properties);
+		registerDefaultState(defaultBlockState().setValue(LOOK, Look.METAL));
+	}
+
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		builder.add(LOOK);
 	}
 
 	@Override

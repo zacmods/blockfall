@@ -32,6 +32,9 @@ public final class RemoteControl {
 		PayloadTypeRegistry.serverboundPlay().register(RemoteInputPayload.TYPE, RemoteInputPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(RemoteInputPayload.TYPE,
 				(payload, context) -> handle(context.player(), payload));
+		PayloadTypeRegistry.serverboundPlay().register(RemoteActionPayload.TYPE, RemoteActionPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(RemoteActionPayload.TYPE,
+				(payload, context) -> handleAction(context.player(), payload));
 		registerGuards();
 	}
 
@@ -61,19 +64,40 @@ public final class RemoteControl {
 		if (payload.input() < 0 || payload.input() >= inputs.length) {
 			return;
 		}
-		Input input = inputs[payload.input()];
-		boolean pressed = payload.pressed();
+		GameBaseBlockEntity base = linkedBase(player, payload.pressed());
+		if (base != null) {
+			base.remoteInput(player, inputs[payload.input()], payload.pressed());
+		}
+	}
 
+	private static void handleAction(ServerPlayer player, RemoteActionPayload payload) {
+		GameBaseBlockEntity base = linkedBase(player, true);
+		if (base == null) {
+			return;
+		}
+		if (payload.action() == RemoteActionPayload.PAUSE) {
+			base.remotePause(player);
+		} else if (payload.action() == RemoteActionPayload.STOP) {
+			base.remoteStop(player);
+		}
+	}
+
+	/**
+	 * The Game Base the player's Remote is linked to, if they hold it, it's in their dimension, within
+	 * range and loaded. Otherwise null, with a message to the player when {@code explain} is set.
+	 */
+	private static GameBaseBlockEntity linkedBase(ServerPlayer player, boolean explain) {
+		boolean pressed = explain;
 		ItemStack stack = player.getMainHandItem();
 		if (!holdsRemote(player)) {
-			return;
+			return null;
 		}
 		RemoteLink link = stack.get(ModItems.REMOTE_LINK);
 		if (link == null) {
 			if (pressed) {
 				player.sendOverlayMessage(Component.literal("This Remote isn't linked. Right-click a Game Base with it."));
 			}
-			return;
+			return null;
 		}
 		ServerLevel level = (ServerLevel) player.level();
 		GlobalPos target = link.target();
@@ -81,7 +105,7 @@ public final class RemoteControl {
 			if (pressed) {
 				player.sendOverlayMessage(Component.literal("This Remote's board is in another dimension."));
 			}
-			return;
+			return null;
 		}
 		BlockPos pos = target.pos();
 		if (!inRange(player, pos)) {
@@ -89,16 +113,18 @@ public final class RemoteControl {
 				player.sendOverlayMessage(Component.literal("Too far from the board (" + GameBaseBlockEntity.RANGE
 						+ " blocks max)."));
 			}
-			return;
+			return null;
 		}
 		if (!level.isLoaded(pos)) {
-			return;
+			return null;
 		}
 		if (level.getBlockEntity(pos) instanceof GameBaseBlockEntity base) {
-			base.remoteInput(player, input, pressed);
-		} else if (pressed) {
+			return base;
+		}
+		if (pressed) {
 			player.sendOverlayMessage(Component.literal("The linked Game Base is gone."));
 		}
+		return null;
 	}
 
 	/** True while the player holds a Remote linked to this base, in its dimension and within range. */

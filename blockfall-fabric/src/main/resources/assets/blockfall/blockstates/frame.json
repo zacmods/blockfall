@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "look=metal": {
       "model": "blockfall:block/frame"
+    },
+    "look=copper": {
+      "model": "minecraft:block/cut_copper"
     }
   }
 }

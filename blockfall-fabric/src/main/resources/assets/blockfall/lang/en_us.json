@@ -10,5 +10,6 @@
   "key.blockfall.soft_drop": "Soft drop",
   "key.blockfall.rotate": "Rotate clockwise",
   "key.blockfall.rotate_back": "Rotate counterclockwise",
-  "key.blockfall.hard_drop": "Hard drop"
+  "key.blockfall.hard_drop": "Hard drop",
+  "key.blockfall.pause": "Pause / continue (Sneak: stop)"
 }

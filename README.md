@@ -37,7 +37,7 @@ In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the pr
    ```
 
 2. Place the Game Base. Right-click it with the Remote to link them; the Remote starts to glint.
-3. Right-click the base with the Remote again to open the **setup menu**: Difficulty (Easy 10 × 24, Normal 10 × 18, Hard 10 × 14), Frame (Metal, Copper, Light beams, Base only, Invisible), Theme (Builder, Concrete, Wool, Terracotta, Ore blocks) and Landing marker. Press **Start**: the board is built with those choices and waits, and the display beside it says "Ready". The base remembers your choices for next time.
+3. Right-click the base with the Remote again to open the **setup menu**: Difficulty (Easy 10 × 24, Normal 10 × 18, Hard 10 × 14), Frame (Metal, Copper, Glass, Light beams, Base only, Invisible), Theme (Builder, Concrete, Wool, Terracotta, Ore blocks) and Landing marker. Press **Start**: the board is built with those choices and waits, and the display beside it says "Ready". The base remembers your choices for next time.
 4. Get into position, then press any game key (or right-click) with the Remote. A 3-2-1 countdown plays, then the shapes start falling. While you hold the Remote:
 
 | Control | Default |
@@ -77,15 +77,12 @@ When a game ends, the player whose key started it (if within 64 blocks) gets 3 e
 
 Each theme is one line in `blockfall-fabric/src/main/java/blockfall/fabric/game/BlockTheme.java`, listing the material for I, O, T, S, Z, J, L and rubble. To use a block that isn't there yet, add a line to `CellMaterial.java` named like the vanilla block's id (e.g. `PINK_WOOL(Blocks.WOOL.pink())` for `minecraft:pink_wool`). The build writes the Board Cell's block-state file from that list, so nothing else needs editing. Push to `main` and the jar is built for you.
 
-## Polish round in-game check
+## Frames and marker in-game check
 
-1. Setup menu > Frame: try each. **Metal** and **Copper** are solid frames. **Light beams** are glowing glass columns, nearly a block wide, that stop at the top of the board, on a glowing base. **Base only** has a metal bottom row and a thin glowing line up each side edge. **Invisible** is unchanged.
-2. Landing marker on: thin glowing lines run down from each column the shape covers to a small glowing ledge where it will land. It should be easy to see from a distance, even on Easy.
-3. The next shape waits just above the top of the board; the one after it waits high in the sky. When a shape enters, the next one drops in and the sky one drops to just above the board.
-4. Theme **Ore blocks**: redstone, diamond, gold, lapis, emerald, copper and iron blocks, with coal-block rubble.
-5. During a game, walk away (within 64 blocks) and press Backspace: the game pauses and the display says how to carry on. Walk back, press Backspace or any game key: 3-2-1, then it carries on.
-6. Pause again and press Sneak + Backspace: the game stops.
-7. Pause, save and quit, reload: still paused.
+1. Setup menu > Frame > **Light beams**: the base is a solid metal row. Each side is a glowing beam with a bright white core inside light-blue glass, stopping at the top of the board. The beams light up the board and the ground around them, even at night.
+2. Frame > **Glass frame**: clear glass on the bottom and both sides. Walk into it: it's solid.
+3. **Metal**, **Copper**, **Base only** and **Invisible** look as before. Cells right next to any frame show all their faces.
+4. Landing marker on: sparks trace the whole outline of where the shape will land, refreshing several times a second.
 
 ## How the mod will use it
 

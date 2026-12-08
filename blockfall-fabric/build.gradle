@@ -52,7 +52,7 @@ tasks.register("generateBoardCellStates") {
 }
 sourceSets.main.resources.srcDir(generatedResources)
 tasks.named("processResources") { dependsOn("generateBoardCellStates") }
-tasks.named("sourcesJar") { dependsOn("generateBoardCellStates") }
+tasks.matching { it.name == "sourcesJar" }.configureEach { dependsOn("generateBoardCellStates") }
 
 processResources {
 	def version = project.version

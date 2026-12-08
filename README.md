@@ -21,7 +21,7 @@ You need **JDK 25** (Minecraft 26.4 requires it). The first run downloads Gradle
 ./gradlew build                         # build the mod jar
 ```
 
-The mod jar ends up in `blockfall-fabric/build/libs/blockfall-0.1.0.jar`. To play it outside the dev environment, put it in your `mods` folder along with Fabric API for 26.4.
+The mod jar ends up in `blockfall-fabric/build/libs/blockfall-0.1.0+26.4.jar`. To play it outside the dev environment, put it in your `mods` folder along with Fabric API for 26.4.
 
 In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the project SDK to Java 25.
 
@@ -167,3 +167,16 @@ Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and ru
 | `client/BlockfallClient` | Client entrypoint: sets up the Remote's keys |
 | `resources/assets/blockfall/...` | Block states, model, item definition, textures, English text, icon |
 | `resources/data/...` | Loot table (drops itself) and the pickaxe tag |
+
+## Minecraft versions
+
+Each jar works with one Minecraft version (and that version's hotfixes, like 26.4.1). The jar name ends in the version it's for.
+
+| Minecraft | Branch | Jar name ends in |
+|---|---|---|
+| 26.4 | `main` | `+26.4.jar` |
+| 26.3 | `26.3` | `+26.3.jar` |
+
+To build the 26.3 version, run the build on the `26.3` branch (Actions tab → pick the branch), or check it out and run `./gradlew build`.
+
+When the next Minecraft version comes out, first copy `main` to a branch named after the current version (for example `26.4`), then update `main` to the new version. Players on older versions can keep using the older files on CurseForge/Modrinth.

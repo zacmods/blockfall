@@ -10,8 +10,13 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -55,6 +60,38 @@ public final class RemoteKeys {
 	public static void initialize() {
 		// Start of the tick: before vanilla reads attack and use, so the Remote gets the clicks first.
 		ClientTickEvents.START_CLIENT_TICK.register(RemoteKeys::onTick);
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Blockfall.id("remote_hint"), RemoteKeys::extractHint);
+	}
+
+	/**
+	 * A small, always-there reminder in the bottom-right corner while a Remote is in hand: how to pause
+	 * and stop, using whatever keys the player has bound. An unlinked Remote says how to link it.
+	 */
+	private static void extractHint(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+		Minecraft mc = Minecraft.getInstance();
+		LocalPlayer player = mc.player;
+		if (player == null || !player.getMainHandItem().is(ModItems.REMOTE)) {
+			return;
+		}
+		String pauseKey = PAUSE.getTranslatedKeyMessage().getString();
+		String[] lines = player.getMainHandItem().get(ModItems.REMOTE_LINK) == null
+				? new String[] {"Right-click a Game Base to link this Remote"}
+				: new String[] {"Pause / continue: " + pauseKey, "Stop: Sneak + " + pauseKey + " (while paused)"};
+		Font font = mc.font;
+		int width = 0;
+		for (String line : lines) {
+			width = Math.max(width, font.width(line));
+		}
+		int pad = 4;
+		int lineHeight = font.lineHeight + 2;
+		int right = graphics.guiWidth() - 6;
+		int bottom = graphics.guiHeight() - 6;
+		int top = bottom - lines.length * lineHeight - pad;
+		int left = right - width - pad * 2;
+		graphics.fill(left, top, right, bottom, 0x80000000);
+		for (int i = 0; i < lines.length; i++) {
+			graphics.text(font, lines[i], left + pad, top + pad / 2 + 1 + i * lineHeight, 0xFFE0E0E0, false);
+		}
 	}
 
 	private static void onTick(Minecraft mc) {

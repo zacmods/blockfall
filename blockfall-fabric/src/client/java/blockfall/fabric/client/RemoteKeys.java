@@ -12,7 +12,6 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -67,7 +66,7 @@ public final class RemoteKeys {
 	 * A small, always-there reminder in the bottom-right corner while a Remote is in hand: how to pause
 	 * and stop, using whatever keys the player has bound. An unlinked Remote says how to link it.
 	 */
-	private static void extractHint(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	private static void extractHint(GuiGraphicsExtractor graphics) {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
 		if (player == null || !player.getMainHandItem().is(ModItems.REMOTE)) {

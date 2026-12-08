@@ -2,7 +2,7 @@
 
 A Fabric mod that builds a giant, playable falling-block board in the Minecraft world. See `Blockfall_Minecraft_Mod_Design_Notes.md` for the design.
 
-Target: Minecraft Java Edition 26.3, Fabric Loader 0.20.1, Fabric API 0.169.0+26.3, Loom 1.19, Gradle 9.8.2.
+Target: Minecraft Java Edition 26.4, Fabric Loader 0.20.1, Fabric API 0.169.2+26.4, Loom 1.19, Gradle 9.8.2.
 
 ## What's here
 
@@ -13,7 +13,7 @@ Target: Minecraft Java Edition 26.3, Fabric Loader 0.20.1, Fabric API 0.169.0+26
 
 ## Building
 
-You need **JDK 25** (Minecraft 26.3 requires it). The first run downloads Gradle, Minecraft and Fabric, so it takes a few minutes.
+You need **JDK 25** (Minecraft 26.4 requires it). The first run downloads Gradle, Minecraft and Fabric, so it takes a few minutes.
 
 ```
 ./gradlew test                          # run the game-logic unit tests
@@ -21,7 +21,7 @@ You need **JDK 25** (Minecraft 26.3 requires it). The first run downloads Gradle
 ./gradlew build                         # build the mod jar
 ```
 
-The mod jar ends up in `blockfall-fabric/build/libs/blockfall-0.1.0.jar`. To play it outside the dev environment, put it in your `mods` folder along with Fabric API for 26.3.
+The mod jar ends up in `blockfall-fabric/build/libs/blockfall-0.1.0.jar`. To play it outside the dev environment, put it in your `mods` folder along with Fabric API for 26.4.
 
 In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the project SDK to Java 25.
 
@@ -121,7 +121,7 @@ for (GameEvent e : game.drainEvents()) {
 
 ## Continuous build
 
-Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and runs a smoke test on a real dedicated server, twice: the first run places a Game Base, plays, checks the world, and leaves a game running as it saves and stops; the second run starts the same world and checks the game came back. The jar, build log and server log are saved to the `builds` branch. If `.github/inspect.txt` lists Minecraft classes (or `files:<regex>` lines), the build also saves their members (or matching jar paths) to `api-dump.txt`. That's how the mod is written against the real 26.3 API; remove the file afterwards so normal builds skip it.
+Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and runs a smoke test on a real dedicated server, twice: the first run places a Game Base, plays, checks the world, and leaves a game running as it saves and stops; the second run starts the same world and checks the game came back. The jar, build log and server log are saved to the `builds` branch. If `.github/inspect.txt` lists Minecraft classes (or `files:<regex>` lines), the build also saves their members (or matching jar paths) to `api-dump.txt`. That's how the mod is written against the real 26.4 API; remove the file afterwards so normal builds skip it.
 
 ## Files in blockfall-core
 

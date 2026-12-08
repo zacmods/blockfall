@@ -95,7 +95,7 @@ public final class RemoteControl {
 		RemoteLink link = stack.get(ModItems.REMOTE_LINK);
 		if (link == null) {
 			if (pressed) {
-				player.sendOverlayMessage(Component.literal("This Remote isn't linked. Right-click a Game Base with it."));
+				Popups.info(player, Component.literal("This Remote isn't linked. Right-click a Game Base with it."));
 			}
 			return null;
 		}
@@ -103,14 +103,14 @@ public final class RemoteControl {
 		GlobalPos target = link.target();
 		if (!target.dimension().equals(level.dimension())) {
 			if (pressed) {
-				player.sendOverlayMessage(Component.literal("This Remote's board is in another dimension."));
+				Popups.info(player, Component.literal("This Remote's board is in another dimension."));
 			}
 			return null;
 		}
 		BlockPos pos = target.pos();
 		if (!inRange(player, pos)) {
 			if (pressed) {
-				player.sendOverlayMessage(Component.literal("Too far from the board (" + GameBaseBlockEntity.RANGE
+				Popups.info(player, Component.literal("Too far from the board (" + GameBaseBlockEntity.RANGE
 						+ " blocks max)."));
 			}
 			return null;
@@ -122,7 +122,7 @@ public final class RemoteControl {
 			return base;
 		}
 		if (pressed) {
-			player.sendOverlayMessage(Component.literal("The linked Game Base is gone."));
+			Popups.info(player, Component.literal("The linked Game Base is gone."));
 		}
 		return null;
 	}

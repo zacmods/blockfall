@@ -110,9 +110,9 @@ public final class SmokeTest {
 					check(server, p.getY() == bottomY ? isFrame : level.getBlockState(p).isAir(),
 							"Base only frame wrong at " + p.toShortString());
 				}
-				check(server, countTagged(level, BoardVisuals.DECOR_TAG) == 2,
-						"expected 2 Base-only edge lines, found " + countTagged(level, BoardVisuals.DECOR_TAG));
-				pass("Easy board built with a Base-only frame and its two edge lines, waiting for a key");
+				check(server, countTagged(level, BoardVisuals.DECOR_TAG) == 0,
+						"Base only should have no extra parts, found " + countTagged(level, BoardVisuals.DECOR_TAG));
+				pass("Easy board built with a Base-only frame (just the base), waiting for a key");
 				base.applySettings(new BoardSettings(Difficulty.EASY, FrameStyle.BEAMS, BlockTheme.WOOL, true));
 			}
 			case 47 -> {
@@ -142,7 +142,7 @@ public final class SmokeTest {
 				base(level).applySettings(new BoardSettings(Difficulty.EASY, FrameStyle.BASE_ONLY, BlockTheme.WOOL, true));
 			}
 			case 50 -> {
-				check(server, countTagged(level, BoardVisuals.DECOR_TAG) == 2, "Base-only edge lines didn't come back");
+				check(server, countTagged(level, BoardVisuals.DECOR_TAG) == 0, "Glass parts were left after switching to Base only");
 				level.setBlock(ORPHAN, ModBlocks.BOARD_CELL.defaultBlockState(), Block.UPDATE_ALL);
 				check(server, BoardOwnership.isOrphan(level, ORPHAN), "a lone Board Cell wasn't seen as an orphan");
 				BlockPos frame = geometry.cell(0, -1);

@@ -1,5 +1,6 @@
 package blockfall.fabric.block;
 
+import blockfall.fabric.network.Popups;
 import blockfall.core.BlockfallGame;
 import blockfall.fabric.block.entity.GameBaseBlockEntity;
 import blockfall.fabric.block.entity.ModBlockEntities;
@@ -95,7 +96,7 @@ public class GameBaseBlock extends BaseEntityBlock {
 			if (link == null || !link.target().equals(here)) {
 				stack.set(ModItems.REMOTE_LINK, new RemoteLink(here));
 				stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-				player.sendOverlayMessage(Component.literal("Remote linked to this Game Base. Right-click again to set up a game."));
+				Popups.info(player, Component.literal("Remote linked to this Game Base. Right-click again to set up a game."));
 			} else {
 				startOrShowScore(serverLevel, base, player);
 			}
@@ -123,29 +124,29 @@ public class GameBaseBlock extends BaseEntityBlock {
 	public static void stopOrPutAway(ServerLevel level, GameBaseBlockEntity base, Player player) {
 		if (base.isReady()) {
 			base.stop();
-			player.sendOverlayMessage(Component.literal("Start cancelled. Sneak and right-click again to put the board away."));
+			Popups.info(player, Component.literal("Start cancelled. Sneak and right-click again to put the board away."));
 		} else if (base.isRunning()) {
 			base.stop();
-			player.sendOverlayMessage(Component.literal("Game stopped. Sneak and right-click again to put the board away."));
+			Popups.info(player, Component.literal("Game stopped. Sneak and right-click again to put the board away."));
 		} else if (base.hasBoard()) {
 			base.putAway(level);
-			player.sendOverlayMessage(Component.literal("Board put away."));
+			Popups.info(player, Component.literal("Board put away."));
 		} else {
-			player.sendOverlayMessage(Component.literal("No game or board to put away."));
+			Popups.info(player, Component.literal("No game or board to put away."));
 		}
 	}
 
 	private static void startOrShowScore(ServerLevel level, GameBaseBlockEntity base, Player player) {
 		if (base.isRunning()) {
 			BlockfallGame game = base.game();
-			player.sendOverlayMessage(Component.literal("Score " + game.score() + "   Lines " + game.lines()
+			Popups.info(player, Component.literal("Score " + game.score() + "   Lines " + game.lines()
 					+ "   Level " + game.level()));
 		} else if (player instanceof ServerPlayer serverPlayer && SetupNetworking.open(serverPlayer, base)) {
 			// The setup menu opened; its Start button makes the board ready.
 		} else {
 			// No mod on this player's client to show the menu: use the saved settings.
 			Component problem = base.prepare(level);
-			player.sendOverlayMessage(problem != null ? problem
+			Popups.info(player, problem != null ? problem
 					: Component.literal("Board ready. Get into position, then press a game key with the Remote."));
 		}
 	}

@@ -44,14 +44,14 @@ public final class SetupNetworking {
 			return;
 		}
 		if (base.isRunning()) {
-			player.sendOverlayMessage(Component.literal("Stop the game first (sneak and right-click the base)."));
+			Popups.info(player, Component.literal("Stop the game first (sneak and right-click the base)."));
 			return;
 		}
 		BoardSettings settings = payload.settings();
 		base.applySettings(settings);
 		if (payload.start()) {
 			Component problem = base.prepare(level);
-			player.sendOverlayMessage(problem != null ? problem : Component.literal("Board ready on "
+			Popups.info(player, problem != null ? problem : Component.literal("Board ready on "
 					+ BoardSettings.difficultyLabel(settings.difficulty())
 					+ ". Get into position, then press a game key with the Remote."));
 		}

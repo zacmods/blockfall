@@ -57,7 +57,7 @@ Normal is 18 tall rather than the classic 20, and no preset uses 10 × 20 (see "
 - **Copper frame:** the same shape in copper.
 - **Glass frame:** clear glass on all three sides. Drawn as glass display entities over invisible Frame blocks, so it is still a solid frame.
 - **Light beams:** lit side columns on a solid metal base. Each side is an invisible Frame block that gives off full light (it lights the board and the area around it), inside a bright white core and a light-blue glass sheath nearly a block wide, both always fully lit. They stop at the top of the board. Real beacon beams can't be widened or cut off, so these are display entities.
-- **Base only:** a metal bottom row; a thin glowing line runs up each side edge, hugging the playfield, so the edges are always clear.
+- **Base only:** just the metal bottom row, nothing else.
 - **Invisible:** nothing but the pieces, for builders who make their own frame or setting.
 
 **Safety and teardown**
@@ -88,6 +88,7 @@ Each new piece starts high in the sky and drops fast into the top of the board, 
 - **Next shapes:** the next shape waits just above the top of the board, where the player is already looking; the one after it waits high in the sky. When a shape enters, the next one drops in and the one in the sky drops to the spot just above the board, and a new one appears in the sky. There is no preview box beside the frame.
 - **Score, level and lines:** a text display beside the frame on the player's right, 2.5× normal size and always turned to face the viewer. With no game running it shows the last result. Four lines at once is called a **Quad**.
 - **Sounds:** a thud when a shape locks (heavier for a hard drop), a chime for line clears that rises with the number of lines, a fanfare for a Quad, the level-up sound, and an anvil at game over.
+- **On-screen messages:** the countdown (3, 2, 1 in gold, Go! in green) is drawn about ten times normal text size in the middle of the screen, because when it starts it's the whole focus. Line clears and level ups appear at 4× above the middle; hints and status (paused, linked, too far, board ready) at 2.5× below it. Each pops in and fades out, and shrinks only to fit the screen. Every player near the board sees the countdown and pop-ups. Players without the mod get Minecraft's title for the countdown and the action bar for the rest.
 - **Landing marker (optional, off by default):** sparks traced along the outline of where the shape will land (five along every outside edge of the landing cells, on the board's front face), refreshed every 3 ticks. It is not a copy of the piece. *Set in the setup menu, or with `/blockfall marker on|off`.*
 - **Game over:** the stack crumbles from the top down, cells breaking with particles and falling away, until the board is empty. The board is never filled in.
 - **Block themes:** chosen in the setup menu. Each theme gives every shape a Minecraft material. No theme gives a shape its familiar color from other falling-block games (cyan I, yellow O, purple T and so on).

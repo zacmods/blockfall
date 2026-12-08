@@ -77,12 +77,13 @@ When a game ends, the player whose key started it (if within 64 blocks) gets 3 e
 
 Each theme is one line in `blockfall-fabric/src/main/java/blockfall/fabric/game/BlockTheme.java`, listing the material for I, O, T, S, Z, J, L and rubble. To use a block that isn't there yet, add a line to `CellMaterial.java` named like the vanilla block's id (e.g. `PINK_WOOL(Blocks.WOOL.pink())` for `minecraft:pink_wool`). The build writes the Board Cell's block-state file from that list, so nothing else needs editing. Push to `main` and the jar is built for you.
 
-## Frames and marker in-game check
+## Latest in-game check
 
-1. Setup menu > Frame > **Light beams**: the base is a solid metal row. Each side is a glowing beam with a bright white core inside light-blue glass, stopping at the top of the board. The beams light up the board and the ground around them, even at night.
-2. Frame > **Glass frame**: clear glass on the bottom and both sides. Walk into it: it's solid.
-3. **Metal**, **Copper**, **Base only** and **Invisible** look as before. Cells right next to any frame show all their faces.
-4. Landing marker on: sparks trace the whole outline of where the shape will land, refreshing several times a second.
+1. Setup menu > Frame > **Base only**: just the metal bottom row, no lines or sparkles up the sides.
+2. Start a game and press a key: 3, 2, 1 (gold) and Go! (green) fill the middle of your screen, about ten times normal text size. A friend standing near the board sees it too.
+3. Clear lines and level up: "2 lines +400", "Quad! +1600", "Level 3" appear large, above the middle of the screen.
+4. Pause with Backspace, link a Remote, walk too far away: those messages appear in large text below the middle and stay a few seconds.
+5. Light beams, Glass and the landing marker sparkles are unchanged.
 
 ## How the mod will use it
 
@@ -149,6 +150,7 @@ Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and ru
 | `game/BoardSettings`, `game/BlockTheme`, `game/FrameStyle` | The setup choices, saved with the base; theme palettes; frame styles |
 | `network/OpenSetupPayload`, `network/ApplySetupPayload`, `network/SetupNetworking` | Opening the menu, and checking and applying its choices on the server |
 | `client/SetupScreen` | The setup menu screen |
+| `client/BigMessages` | Draws the huge countdown and big pop-ups on the HUD |
 | `game/BoardOwnership` | Finds Board Cell and Frame blocks whose Game Base is gone, so they remove themselves |
 | `block/FrameBlock` | The frame block; random ticks remove orphans |
 | `game/BoardVisuals` | Falling and waiting shapes (display entities), sky drop, line-clear and crumble effects, sounds, score text, landing marker |
@@ -156,6 +158,7 @@ Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and ru
 | `SmokeTest` | Server smoke test, active only when BLOCKFALL_SMOKE_TEST is set (CI) |
 | `item/ModItems`, `item/RemoteLink` | The Remote item, and the link (dimension + position) it stores, with its tooltip |
 | `network/RemoteInputPayload` | The key down/up packet from client to server |
+| `network/BigMessagePayload`, `network/Popups` | Big on-screen messages: countdown, pop-ups and info, with fallbacks |
 | `network/RemoteControl` | Server side of the Remote: checks every key report; blocks breaking and using while holding it |
 | `client/RemoteKeys` | Client side: the six key mappings, left/right click capture, sends key down/up |
 | `client/BlockfallClient` | Client entrypoint: sets up the Remote's keys |

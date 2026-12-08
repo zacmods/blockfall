@@ -9,7 +9,7 @@ Target: Minecraft Java Edition 26.3, Fabric Loader 0.20.1, Fabric API 0.169.0+26
 | Module | Stage | What it is |
 | --- | --- | --- |
 | `blockfall-core` | 2 (done) | The whole game with no Minecraft code: board, shapes, turning, falling, line clears, score, levels, rubble and game over. Follows "Game rules" in the design notes. |
-| `blockfall-fabric` | 1 and 3 to 7 (done), 8 in part (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (or `/blockfall` commands). Packs `blockfall-core` inside its jar. |
+| `blockfall-fabric` | 1 to 8 in part (done); polish round (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (or `/blockfall` commands). Packs `blockfall-core` inside its jar. |
 
 ## Building
 
@@ -37,7 +37,7 @@ In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the pr
    ```
 
 2. Place the Game Base. Right-click it with the Remote to link them; the Remote starts to glint.
-3. Right-click the base with the Remote again to open the **setup menu**: Difficulty (Easy 10 × 24, Normal 10 × 18, Hard 10 × 14), Frame (Full, Base only, Invisible), Theme (Builder, Concrete, Wool, Terracotta, Ores) and Landing marker. Press **Start**: the board is built with those choices and waits, and the display beside it says "Ready". The base remembers your choices for next time.
+3. Right-click the base with the Remote again to open the **setup menu**: Difficulty (Easy 10 × 24, Normal 10 × 18, Hard 10 × 14), Frame (Metal, Copper, Light beams, Base only, Invisible), Theme (Builder, Concrete, Wool, Terracotta, Ore blocks) and Landing marker. Press **Start**: the board is built with those choices and waits, and the display beside it says "Ready". The base remembers your choices for next time.
 4. Get into position, then press any game key (or right-click) with the Remote. A 3-2-1 countdown plays, then the shapes start falling. While you hold the Remote:
 
 | Control | Default |
@@ -47,8 +47,12 @@ In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the pr
 | Rotate clockwise | Up arrow or left click |
 | Rotate counterclockwise | Unbound |
 | Hard drop | Right click (or its own key, unbound) |
+| Pause / carry on (after a 3-2-1) | Backspace, from anywhere in range |
+| Stop a paused game | Sneak + Backspace |
 
-**Stopping:** sneak and right-click the Game Base (empty hand or Remote). If the board is still waiting for its first key, this cancels the start. The game ends, the cells clear and you see the score; the frame stays for the next game. Sneak and right-click again to put the board away, leaving just the base. Breaking the base also removes everything, and the base drops itself.
+**Pausing:** press Backspace with the Remote, from anywhere within 64 blocks. Press it again (or any game key) to carry on after a 3-2-1 countdown, so you have time to get back into position. A paused game stays paused if you quit and reload. Sneak + Backspace stops a paused game.
+
+**Stopping at the base:** sneak and right-click the Game Base (empty hand or Remote). If the board is still waiting for its first key, this cancels the start. The game ends, the cells clear and you see the score; the frame stays for the next game. Sneak and right-click again to put the board away, leaving just the base. Breaking the base also removes everything, and the base drops itself.
 
 WASD, jumping and the mouse still work, so you can walk around while playing. Rebind the keys in Options > Controls > Key Binds, under "Blockfall (while holding a Remote)". The Remote works up to 64 blocks from its base.
 
@@ -69,14 +73,19 @@ Still available alongside the Remote. Each acts on the Game Base nearest you, wi
 
 When a game ends, the player whose key started it (if within 64 blocks) gets 3 experience per line, 10 more per Quad, and an emerald for every 20 lines. Each board keeps a top-5 high-score table, shown on its display between games; a new best gets a celebration. Everyone nearby sees the board, the score display (which also shows who is playing), and chat messages when a game starts and ends.
 
-## Survival in-game check
+## Changing themes
 
-1. In Survival, pick up some redstone: the Game Base and Remote recipes appear in the recipe book. Craft both.
-2. Mine the Game Base with a pickaxe: it drops itself.
-3. Play a game and clear some lines. The display shows your name while you play. At the end, chat shows your score, and you get experience (and an emerald per 20 lines).
-4. A first game on a board sets the high score: sparkles, fireworks particles and a fanfare. Between games, the display lists the top 5.
-5. Have a friend watch nearby: they see the board and the score display, and get chat messages when you start and finish. Their own Remote only controls a board it's linked to.
-6. Reload the world: the high scores are still there.
+Each theme is one line in `blockfall-fabric/src/main/java/blockfall/fabric/game/BlockTheme.java`, listing the material for I, O, T, S, Z, J, L and rubble. To use a block that isn't there yet, add a line to `CellMaterial.java` named like the vanilla block's id (e.g. `PINK_WOOL(Blocks.WOOL.pink())` for `minecraft:pink_wool`). The build writes the Board Cell's block-state file from that list, so nothing else needs editing. Push to `main` and the jar is built for you.
+
+## Polish round in-game check
+
+1. Setup menu > Frame: try each. **Metal** and **Copper** are solid frames. **Light beams** are glowing glass columns, nearly a block wide, that stop at the top of the board, on a glowing base. **Base only** has a metal bottom row and a thin glowing line up each side edge. **Invisible** is unchanged.
+2. Landing marker on: thin glowing lines run down from each column the shape covers to a small glowing ledge where it will land. It should be easy to see from a distance, even on Easy.
+3. The next shape waits just above the top of the board; the one after it waits high in the sky. When a shape enters, the next one drops in and the sky one drops to just above the board.
+4. Theme **Ore blocks**: redstone, diamond, gold, lapis, emerald, copper and iron blocks, with coal-block rubble.
+5. During a game, walk away (within 64 blocks) and press Backspace: the game pauses and the display says how to carry on. Walk back, press Backspace or any game key: 3-2-1, then it carries on.
+6. Pause again and press Sneak + Backspace: the game stops.
+7. Pause, save and quit, reload: still paused.
 
 ## How the mod will use it
 

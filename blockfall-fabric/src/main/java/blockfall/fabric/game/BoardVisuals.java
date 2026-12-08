@@ -35,7 +35,7 @@ import org.joml.Vector3f;
 
 /**
  * Everything on a board that isn't a Board Cell or Frame block: the falling shape and the two waiting
- * shapes (block display entities), the frame parts of the Glass, Light beams and Base only styles,
+ * shapes (block display entities), the frame parts of the Glass and Light beams styles,
  * the landing marker sparks, effects and sounds, and the score text.
  *
  * <p>All of it is vanilla entities, particles and sounds sent from the server. Every entity is tagged
@@ -56,8 +56,6 @@ public final class BoardVisuals {
 	/** Ticks a display takes to glide to a new position. */
 	private static final int GLIDE_TICKS = 3;
 	private static final float VIEW_RANGE = 3.0f;
-	/** Width of the Base only edge lines, in blocks. */
-	private static final float EDGE_LINE = 0.14f;
 	/** Width of the Light beams' glass sheath and their bright core, in blocks. */
 	private static final float BEAM = 0.84f;
 	private static final float BEAM_CORE = 0.34f;
@@ -142,8 +140,8 @@ public final class BoardVisuals {
 	/**
 	 * Draws the display-entity parts of a frame style. Glass: a glass block over each (invisible)
 	 * Frame block. Light beams: in each side column a bright white core inside a light-blue glass
-	 * sheath, both always fully lit; the Frame blocks inside give off real light. Base only: a thin
-	 * glowing line down each side edge. Rebuilt only when the style or board changes, or a part went missing.
+	 * sheath, both always fully lit; the Frame blocks inside give off real light. Rebuilt only when the
+	 * style or board changes, or a part went missing.
 	 */
 	public void updateFrameDecor(ServerLevel level, BoardGeometry geometry, FrameStyle style) {
 		String key = style + "/" + geometry.visibleHeight() + "/" + geometry.facing() + "/" + geometry.base();
@@ -172,20 +170,6 @@ public final class BoardVisuals {
 							new Vector3f(BEAM_CORE, height, BEAM_CORE), DECOR_TAG, true));
 					frameDecor.parts.add(spawnShaped(level, sheath, p, new Vector3f(pad, 0, pad),
 							new Vector3f(BEAM, height, BEAM), DECOR_TAG, true));
-				}
-			}
-			case BASE_ONLY -> {
-				BlockState white = Blocks.CONCRETE.white().defaultBlockState();
-				float depth = (1 - EDGE_LINE) / 2;
-				for (int x : new int[] {-1, geometry.width()}) {
-					// Hug the face of the side column that touches the playfield, so the line is the edge.
-					boolean towardRight = x == -1;
-					boolean positive = (right.getStepX() + right.getStepZ()) > 0;
-					float along = towardRight == positive ? 1 - EDGE_LINE : 0;
-					BlockPos p = geometry.cell(x, 0);
-					Vector3f offset = alongX ? new Vector3f(along, 0, depth) : new Vector3f(depth, 0, along);
-					frameDecor.parts.add(spawnShaped(level, white, p, offset,
-							new Vector3f(EDGE_LINE, height, EDGE_LINE), DECOR_TAG, true));
 				}
 			}
 			default -> {

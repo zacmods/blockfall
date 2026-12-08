@@ -5,7 +5,7 @@ import blockfall.fabric.block.FrameBlock;
 /**
  * How the board's frame is drawn: a bottom row and two side columns, open at the top. The space it
  * needs is the same for every style. Frame blocks give it its shape (some looks are invisible);
- * {@link BoardVisuals} adds the display-entity parts of the Glass, Light beams and Base only styles.
+ * {@link BoardVisuals} adds the display-entity parts of the Glass and Light beams styles.
  */
 public enum FrameStyle {
 	/** Metal Frame blocks on all three sides. */
@@ -16,7 +16,7 @@ public enum FrameStyle {
 	GLASS("Glass frame"),
 	/** Lit beams for sides (invisible light-giving Frame blocks inside glowing beams) on a metal base. */
 	BEAMS("Light beams"),
-	/** Metal base only; a thin glowing line marks each side edge. */
+	/** The metal bottom row only. */
 	BASE_ONLY("Base only"),
 	/** No frame at all, for builders who make their own. */
 	INVISIBLE("Invisible");

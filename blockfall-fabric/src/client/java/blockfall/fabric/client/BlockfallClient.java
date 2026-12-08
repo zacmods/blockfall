@@ -9,6 +9,7 @@ public class BlockfallClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		RemoteKeys.initialize();
+		BigMessages.initialize();
 		ClientPlayNetworking.registerGlobalReceiver(OpenSetupPayload.TYPE,
 				(payload, context) -> context.client().gui.setScreen(new SetupScreen(payload.pos(), payload.settings())));
 	}

@@ -1,5 +1,6 @@
 package blockfall.fabric.block.entity;
 
+import blockfall.fabric.network.Popups;
 import blockfall.core.BlockfallGame;
 import blockfall.core.Board;
 import blockfall.core.Cell;
@@ -212,12 +213,16 @@ public class GameBaseBlockEntity extends BlockEntity {
 			} else {
 				visuals.setNote(number);
 			}
-			overlayNearby(level, Component.literal(number));
+			for (ServerPlayer p : playersNearby(level)) {
+				Popups.countdown(p, number, false);
+			}
 			visuals.countdownSound(level, geometry, false);
 		}
 		if (countdown == 0) {
 			countdown = -1;
-			overlayNearby(level, Component.literal("Go!"));
+			for (ServerPlayer p : playersNearby(level)) {
+				Popups.countdown(p, "Go!", true);
+			}
 			visuals.countdownSound(level, geometry, true);
 			if (game != null && resumePending) {
 				resumePending = false;
@@ -272,9 +277,9 @@ public class GameBaseBlockEntity extends BlockEntity {
 				String text = cleared.isQuad()
 						? "Quad! +" + cleared.points()
 						: cleared.count() + (cleared.count() == 1 ? " line" : " lines") + " +" + cleared.points();
-				overlayNearby(level, Component.literal(text));
+				popupNearby(level, text);
 			}
-			case GameEvent.LevelUp up -> overlayNearby(level, Component.literal("Level " + up.level()));
+			case GameEvent.LevelUp up -> popupNearby(level, "Level " + up.level());
 			case GameEvent.GameOver over -> {
 				String what = over.reason() == GameEvent.Reason.STOPPED ? "stopped" : "game over";
 				messageNearby(level, Component.literal("Blockfall " + what + ": " + playerName + " scored " + over.score()
@@ -497,24 +502,24 @@ public class GameBaseBlockEntity extends BlockEntity {
 	 */
 	public void remotePause(ServerPlayer player) {
 		if (game == null || game.isOver()) {
-			player.sendOverlayMessage(Component.literal(isReady() ? "Press a game key to start." : "No game running."));
+			Popups.info(player, Component.literal(isReady() ? "Press a game key to start." : "No game running."));
 			return;
 		}
 		if (resumePending) {
 			beginCountdown(player);
 		} else {
 			holdForResume();
-			player.sendOverlayMessage(Component.literal("Paused. Pause or any game key: continue. Sneak + Pause: stop."));
+			Popups.info(player, Component.literal("Paused. Pause or any game key: continue. Sneak + Pause: stop."));
 		}
 	}
 
 	/** Sneak + the Remote's Pause key: stops a paused game, or cancels a board waiting to start. */
 	public void remoteStop(ServerPlayer player) {
 		if (game != null && !game.isOver() && !resumePending) {
-			player.sendOverlayMessage(Component.literal("Pause first, then Sneak + Pause to stop."));
+			Popups.info(player, Component.literal("Pause first, then Sneak + Pause to stop."));
 		} else if (game != null || isReady()) {
 			stop();
-			player.sendOverlayMessage(Component.literal("Stopped."));
+			Popups.info(player, Component.literal("Stopped."));
 		}
 	}
 
@@ -716,9 +721,9 @@ public class GameBaseBlockEntity extends BlockEntity {
 				.toList();
 	}
 
-	private void overlayNearby(ServerLevel level, Component text) {
+	private void popupNearby(ServerLevel level, String text) {
 		for (ServerPlayer p : playersNearby(level)) {
-			p.sendOverlayMessage(text);
+			Popups.popup(p, text);
 		}
 	}
 

@@ -184,6 +184,7 @@ The leading choice is a Remote item that turns on dedicated game keys while it i
   - Hard drop also has its own key, unbound by default
   - Backspace: pause or carry on (after the 3-2-1 countdown), from anywhere in range; Sneak + Backspace stops a paused game
   - Scroll wheel: rotate (optional; not built yet)
+- **Reminder:** while a Remote is in hand, a small box in the bottom-right corner shows the Pause and Stop keys as the player has bound them (or, for an unlinked Remote, how to link it).
 - **Rebindable:** every key appears in Minecraft's Controls menu under "Blockfall (while holding a Remote)". Left and right click follow the Attack and Use keys.
 - **Range limit:** 64 blocks, so the board can't be played from across the map. The server checks range and the link on every key.
 

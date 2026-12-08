@@ -54,6 +54,8 @@ In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the pr
 
 **Stopping at the base:** sneak and right-click the Game Base (empty hand or Remote). If the board is still waiting for its first key, this cancels the start. The game ends, the cells clear and you see the score; the frame stays for the next game. Sneak and right-click again to put the board away, leaving just the base. Breaking the base also removes everything, and the base drops itself.
 
+While you hold a Remote, a small reminder in the bottom-right corner of the screen shows your Pause and Stop keys (or how to link the Remote).
+
 WASD, jumping and the mouse still work, so you can walk around while playing. Rebind the keys in Options > Controls > Key Binds, under "Blockfall (while holding a Remote)". The Remote works up to 64 blocks from its base.
 
 ## Test commands
@@ -83,7 +85,8 @@ Each theme is one line in `blockfall-fabric/src/main/java/blockfall/fabric/game/
 2. Start a game and press a key: 3, 2, 1 (gold) and Go! (green) fill the middle of your screen, about ten times normal text size. A friend standing near the board sees it too.
 3. Clear lines and level up: "2 lines +400", "Quad! +1600", "Level 3" appear large, above the middle of the screen.
 4. Pause with Backspace, link a Remote, walk too far away: those messages appear in large text below the middle and stay a few seconds.
-5. Light beams, Glass and the landing marker sparkles are unchanged.
+5. Hold a linked Remote: the bottom-right corner shows "Pause / continue: Backspace" and "Stop: Sneak + Backspace (while paused)". Rebind Pause in Controls and the hint follows. An unlinked Remote shows how to link it instead.
+6. Light beams, Glass and the landing marker sparkles are unchanged.
 
 ## How the mod will use it
 

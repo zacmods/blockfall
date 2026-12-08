@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * <p>To add a look: add a value here named exactly like the vanilla block's id (PINK_WOOL for
  * minecraft:pink_wool), with that block. The build writes the Board Cell's block-state file from this
  * list, so nothing else needs editing. In 26.3, dyed blocks come in color collections
- * ({@code Blocks.WOOL.pink()}) and copper in a weathering collection ({@code Blocks.COPPER_BLOCK.unaffected()}).
+ * ({@code Blocks.WOOL.pink()}) and copper in a weathering collection ({@code Blocks.COPPER_BLOCK.weathering().unaffected()}).
  */
 public enum CellMaterial implements StringRepresentable {
 	// Builder
@@ -58,7 +58,7 @@ public enum CellMaterial implements StringRepresentable {
 	DIAMOND_BLOCK(Blocks.DIAMOND_BLOCK),
 	GOLD_BLOCK(Blocks.GOLD_BLOCK),
 	EMERALD_BLOCK(Blocks.EMERALD_BLOCK),
-	COPPER_BLOCK(Blocks.COPPER_BLOCK.unaffected()),
+	COPPER_BLOCK(Blocks.COPPER_BLOCK.weathering().unaffected()),
 	IRON_BLOCK(Blocks.IRON_BLOCK),
 	COAL_BLOCK(Blocks.COAL_BLOCK),
 	/** Rows being cleared flash with this for a moment, in every theme. */

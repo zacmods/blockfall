@@ -17,6 +17,8 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
 
 /**
  * Operator controls. Each command acts on the Game Base nearest the player, within 64 blocks. The
@@ -36,7 +38,7 @@ public final class BlockfallCommands {
 	public static void register() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
 				Commands.literal("blockfall")
-						.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+						.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 						.then(Commands.literal("start")
 								.executes(c -> start(c, null))
 								.then(Commands.literal("easy").executes(c -> start(c, Difficulty.EASY)))

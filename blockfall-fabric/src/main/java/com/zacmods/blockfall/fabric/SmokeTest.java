@@ -43,6 +43,8 @@ public final class SmokeTest {
 
 	private static long lastScore;
 	private static int tick;
+	/** Ticks spent waiting for the light engine to catch up after the Light beams frame goes up. */
+	private static int lightWaits;
 	private static boolean finished;
 	/** 1: play, check everything, then leave a game running and save. 2: check that game came back. */
 	private static int phase;
@@ -116,6 +118,12 @@ public final class SmokeTest {
 				base.applySettings(new BoardSettings(Difficulty.EASY, FrameStyle.BEAMS, BlockTheme.WOOL, true));
 			}
 			case 47 -> {
+				// Lighting is worked out off the main thread, so give it up to 5 seconds on a busy machine.
+				if (level.getBrightness(LightLayer.BLOCK, geometry.cell(0, 5)) < 13 && lightWaits < 100) {
+					lightWaits++;
+					tick--;
+					return;
+				}
 				check(server, countTagged(level, BoardVisuals.DECOR_TAG) == 4,
 						"expected 4 Light beam parts (core + sheath per side), found " + countTagged(level, BoardVisuals.DECOR_TAG));
 				int bottomY = geometry.cell(0, -1).getY();

@@ -1,5 +1,0 @@
-net.minecraft.commands.Commands
-net.minecraft.server.permissions.PermissionCheck
-net.minecraft.server.permissions.PermissionCheck$Require
-net.minecraft.server.permissions.Permissions
-files:Permission[A-Za-z]*\.class

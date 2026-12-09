@@ -35,7 +35,7 @@ dependencies {
 
 // The Board Cell's block-state file is written from CellMaterial.java, so a new look only needs a line there.
 def generatedResources = layout.buildDirectory.dir("generated/resources")
-def cellMaterialSource = file("src/main/java/blockfall/fabric/block/CellMaterial.java")
+def cellMaterialSource = file("src/main/java/com/zacmods/blockfall/fabric/block/CellMaterial.java")
 tasks.register("generateBoardCellStates") {
 	inputs.file(cellMaterialSource)
 	outputs.dir(generatedResources)
@@ -60,6 +60,13 @@ processResources {
 
 	filesMatching("fabric.mod.json") {
 		expand "version": version
+	}
+}
+
+jar {
+	def projectName = base.archivesName.get()
+	from(rootProject.file("LICENSE")) {
+		rename { "${it}_${projectName}" }
 	}
 }
 

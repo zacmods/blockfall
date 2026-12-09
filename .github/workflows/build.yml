@@ -54,7 +54,9 @@ jobs:
         if: always() && hashFiles('.github/inspect.txt') != ''
         run: |
           # Every Minecraft jar Loom downloaded (common, client, merged); each class is read from whichever has it.
-          cp=$(find ~/.gradle .gradle -name '*.jar' -size +5M 2>/dev/null | grep -i minecraft | grep -v sources | tr '\n' ':')
+          # Only this branch's Minecraft version: the Gradle cache can also hold jars of other versions.
+          mc=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)
+          cp=$(find ~/.gradle .gradle -name '*.jar' -size +5M 2>/dev/null | grep -i minecraft | grep -v sources | grep -F "/$mc/" | tr '\n' ':')
           echo "classpath: $cp" > api-dump.txt
           while read -r cls; do
             [ -z "$cls" ] && continue

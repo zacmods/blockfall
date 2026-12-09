@@ -2,7 +2,7 @@ plugins {
     `java-library`
 }
 
-group = "blockfall"
+group = "com.zacmods"
 version = providers.gradleProperty("mod_version").get()
 
 repositories {

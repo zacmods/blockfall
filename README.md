@@ -1,6 +1,6 @@
 # Blockfall
 
-A Fabric mod that builds a giant, playable falling-block board in the Minecraft world. See `Blockfall_Minecraft_Mod_Design_Notes.md` for the design.
+A Fabric mod that builds a giant, playable falling-block board in the Minecraft world.
 
 Target: Minecraft Java Edition 26.4, Fabric Loader 0.20.1, Fabric API 0.169.2+26.4, Loom 1.19, Gradle 9.8.2.
 
@@ -8,8 +8,8 @@ Target: Minecraft Java Edition 26.4, Fabric Loader 0.20.1, Fabric API 0.169.2+26
 
 | Module | Stage | What it is |
 | --- | --- | --- |
-| `blockfall-core` | 2 (done) | The whole game with no Minecraft code: board, shapes, turning, falling, line clears, score, levels, rubble and game over. Follows "Game rules" in the design notes. |
-| `blockfall-fabric` | 1 to 8 in part (done); polish round (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (or `/blockfall` commands). Packs `blockfall-core` inside its jar. |
+| `blockfall-core` | 2 (done) | The whole game with no Minecraft code: board, shapes, turning, falling, line clears, score, levels, rubble and game over. |
+| `blockfall-fabric` | 1 to 8 in part (done); polish round (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (operators can also use `/blockfall` commands). Packs `blockfall-core` inside its jar. |
 
 ## Building
 
@@ -21,7 +21,7 @@ You need **JDK 25** (Minecraft 26.4 requires it). The first run downloads Gradle
 ./gradlew build                         # build the mod jar
 ```
 
-The mod jar ends up in `blockfall-fabric/build/libs/blockfall-0.1.0+26.4.jar`. To play it outside the dev environment, put it in your `mods` folder along with Fabric API for 26.4.
+The mod jar ends up in `blockfall-fabric/build/libs/blockfall-1.0.0+26.4.jar`. To play it outside the dev environment, put it in your `mods` folder along with Fabric API for 26.4.
 
 In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the project SDK to Java 25.
 
@@ -58,9 +58,9 @@ While you hold a Remote, a small reminder in the bottom-right corner of the scre
 
 WASD, jumping and the mouse still work, so you can walk around while playing. Rebind the keys in Options > Controls > Key Binds, under "Blockfall (while holding a Remote)". The Remote works up to 64 blocks from its base.
 
-## Test commands
+## Commands
 
-Still available alongside the Remote. Each acts on the Game Base nearest you, within 64 blocks.
+For operators (in single-player, that means cheats are on), alongside the Remote. Each acts on the Game Base nearest you, within 64 blocks.
 
 | Command | What it does |
 | --- | --- |
@@ -77,7 +77,7 @@ When a game ends, the player whose key started it (if within 64 blocks) gets 3 e
 
 ## Changing themes
 
-Each theme is one line in `blockfall-fabric/src/main/java/blockfall/fabric/game/BlockTheme.java`, listing the material for I, O, T, S, Z, J, L and rubble. To use a block that isn't there yet, add a line to `CellMaterial.java` named like the vanilla block's id (e.g. `PINK_WOOL(Blocks.WOOL.pink())` for `minecraft:pink_wool`). The build writes the Board Cell's block-state file from that list, so nothing else needs editing. Push to `main` and the jar is built for you.
+Each theme is one line in `blockfall-fabric/src/main/java/com/zacmods/blockfall/fabric/game/BlockTheme.java`, listing the material for I, O, T, S, Z, J, L and rubble. To use a block that isn't there yet, add a line to `CellMaterial.java` named like the vanilla block's id (e.g. `PINK_WOOL(Blocks.WOOL.pink())` for `minecraft:pink_wool`). The build writes the Board Cell's block-state file from that list, so nothing else needs editing. Push to `main` and the jar is built for you.
 
 ## Latest in-game check
 
@@ -179,4 +179,4 @@ Each jar works with one Minecraft version (and that version's hotfixes, like 26.
 
 To build the 26.3 version, run the build on the `26.3` branch (Actions tab → pick the branch), or check it out and run `./gradlew build`.
 
-When the next Minecraft version comes out, first copy `main` to a branch named after the current version (for example `26.4`), then update `main` to the new version. Players on older versions can keep using the older files on CurseForge/Modrinth.
+When the next Minecraft version comes out, first copy `main` to a branch named after the current version (for example `26.4`), then update `main` to the new version. Players on older versions can keep using the older files on CurseForge.

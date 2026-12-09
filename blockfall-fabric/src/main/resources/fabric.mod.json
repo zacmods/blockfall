@@ -5,17 +5,17 @@
 	"name": "Blockfall",
 	"description": "A giant falling-block puzzle board you build and play in the world, from real full-size blocks.",
 	"authors": [
-		"Zac"
+		"ZacMods"
 	],
-	"license": "All-Rights-Reserved",
+	"license": "MIT",
 	"icon": "assets/blockfall/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"blockfall.fabric.Blockfall"
+			"com.zacmods.blockfall.fabric.Blockfall"
 		],
 		"client": [
-			"blockfall.fabric.client.BlockfallClient"
+			"com.zacmods.blockfall.fabric.client.BlockfallClient"
 		]
 	},
 	"mixins": [

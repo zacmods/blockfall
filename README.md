@@ -1,6 +1,6 @@
 # Blockfall
 
-A Fabric mod that builds a giant, playable falling-block board in the Minecraft world. See `Blockfall_Minecraft_Mod_Design_Notes.md` for the design.
+A Fabric mod that builds a giant, playable falling-block board in the Minecraft world.
 
 Target: Minecraft Java Edition 26.4, Fabric Loader 0.20.1, Fabric API 0.169.2+26.4, Loom 1.19, Gradle 9.8.2.
 
@@ -8,7 +8,7 @@ Target: Minecraft Java Edition 26.4, Fabric Loader 0.20.1, Fabric API 0.169.2+26
 
 | Module | Stage | What it is |
 | --- | --- | --- |
-| `blockfall-core` | 2 (done) | The whole game with no Minecraft code: board, shapes, turning, falling, line clears, score, levels, rubble and game over. Follows "Game rules" in the design notes. |
+| `blockfall-core` | 2 (done) | The whole game with no Minecraft code: board, shapes, turning, falling, line clears, score, levels, rubble and game over. |
 | `blockfall-fabric` | 1 to 8 in part (done); polish round (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (operators can also use `/blockfall` commands). Packs `blockfall-core` inside its jar. |
 
 ## Building

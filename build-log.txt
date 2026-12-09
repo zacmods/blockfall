@@ -1,0 +1,153 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+
+> Configure project :blockfall-fabric
+Fabric Loom: 1.19.7
+
+> Task :blockfall-fabric:generateBoardCellStates
+> Task :blockfall-fabric:processResources
+> Task :blockfall-fabric:processClientResources NO-SOURCE
+> Task :blockfall-fabric:sourcesJar
+> Task :blockfall-fabric:processTestResources NO-SOURCE
+> Task :blockfall-fabric:validateAccessWidener NO-SOURCE
+> Task :blockfall-core:compileJava
+> Task :blockfall-core:processResources NO-SOURCE
+> Task :blockfall-core:classes
+> Task :blockfall-core:jar
+> Task :blockfall-core:assemble
+> Task :blockfall-core:compileTestJava
+> Task :blockfall-core:processTestResources NO-SOURCE
+> Task :blockfall-core:testClasses
+
+> Task :blockfall-core:test
+
+BlockfallGameTest > landedShapeLocksAfterTheLockDelay() PASSED
+
+BlockfallGameTest > oneLineScoresAHundredTimesLevelThenCollapsesAfterTheClearDelay() PASSED
+
+BlockfallGameTest > turningBothWaysReturnsToTheStart() PASSED
+
+BlockfallGameTest > heldDirectionMovesOnceWaitsThenRepeatsEveryTick() PASSED
+
+BlockfallGameTest > blockedEntryEndsTheGame() PASSED
+
+BlockfallGameTest > sameSeedAndInputsGiveTheSameGame() PASSED
+
+BlockfallGameTest > rubbleArrivesBeforeTheNextShapeNotUnderTheFallingOne() PASSED
+
+BlockfallGameTest > iTurnsAgainstTheRightWallByStepping() PASSED
+
+BlockfallGameTest > movingALandedShapeRestartsTheLockDelay() PASSED
+
+BlockfallGameTest > oDoesNotTurn() PASSED
+
+BlockfallGameTest > turnThatFitsNowhereDoesNothing() PASSED
+
+BlockfallGameTest > rubblePushingTheStackOutOfTheTopEndsTheGame() PASSED
+
+BlockfallGameTest > shapeEntersAfterTheEntryDelayAtTheTopCentre() PASSED
+
+BlockfallGameTest > landingCellsShowWhereTheShapeWouldStop() PASSED
+
+BlockfallGameTest > lockDelayRestartsAreLimited() PASSED
+
+BlockfallGameTest > quickTapWithinOneTickStillMoves() PASSED
+
+BlockfallGameTest > releasingStopsTheRepeat() PASSED
+
+BlockfallGameTest > speedStopsRisingAtLevelFifteen() PASSED
+
+BlockfallGameTest > spawnPositionMatchesWhereShapesEnter() PASSED
+
+BlockfallGameTest > pausedGameDoesNothing() PASSED
+
+BlockfallGameTest > softDropFallsEveryTickAndScoresOnePerRow() PASSED
+
+BlockfallGameTest > stopEndsTheGameOnce() PASSED
+
+BlockfallGameTest > levelRisesEveryTenLinesAndSpeedsUp() PASSED
+
+BlockfallGameTest > levelOneFallsOneRowEveryTwentyTicks() PASSED
+
+BlockfallGameTest > hardDropLocksAtOnceAndScoresTwoPerRow() PASSED
+
+BlockfallGameTest > nextShapeIsShownWhenAShapeEnters() PASSED
+
+BlockfallGameTest > earlyHardDropIsIgnoredWhileEntering() PASSED
+
+BlockfallGameTest > presetsUseTheirOwnHeightsAndNeverTwenty() PASSED
+
+BlockfallGameTest > quadScoresSixteenHundredTimesLevelAndSendsThreeRubbleRows() PASSED
+
+BlockfallGameTest > repeatedKeyDownFromTheClientDoesNotMoveTwice() PASSED
+
+BoardTest > findsFullRowsLowestFirst() PASSED
+
+BoardTest > rubbleReportsPushingCellsOutOfTheTop() PASSED
+
+BoardTest > removingRowsDropsEverythingAbove() PASSED
+
+BoardTest > rubblePushesTheStackUpWithOneGapPerRow() PASSED
+
+BoardTest > outsideTheGridIsNeverOpen() PASSED
+
+RandomizerTest > everyBagOfFourteenHoldsTwoOfEachShape() PASSED
+
+RandomizerTest > sameSeedGivesSameOrder() PASSED
+
+RandomizerTest > savedStateCarriesOnWithTheSameOrder() PASSED
+
+RewardsAndHighScoresTest > tiesKeepTheEarlierGameAheadAndZeroDoesNotCount() PASSED
+
+RewardsAndHighScoresTest > rewardsGrowWithLinesAndQuads() PASSED
+
+RewardsAndHighScoresTest > tableKeepsTheBestFiveHighestFirst() PASSED
+
+RewardsAndHighScoresTest > savesAndLoadsAndSkipsDamage() PASSED
+
+RewardsAndHighScoresTest > noLinesNoRewards() PASSED
+
+SaveLoadTest > damagedOrUnknownSavesAreRejected() PASSED
+
+SaveLoadTest > keepsScoreLinesLevelAndBoard() PASSED
+
+SaveLoadTest > savesEveryPhase() PASSED
+
+SaveLoadTest > savingALoadedGameGivesTheSameText() PASSED
+
+SaveLoadTest > aLoadedGameCarriesOnExactlyLikeTheOriginal() PASSED
+
+SaveLoadTest > anOlderSaveWithOneUpcomingShapeFillsUpToTwo() PASSED
+
+ShapeTest > noTwoShapesLookAlikeInAnyRotation() PASSED
+
+ShapeTest > fourTurnsComeBackToTheStart() PASSED
+
+ShapeTest > jAndLAreMirrorImagesNotTheSameShape() PASSED
+
+ShapeTest > shapesLeaveTheirOwnCell() PASSED
+
+ShapeTest > everyShapeHasFourCellsInsideItsBox() PASSED
+
+ShapeTest > oNeverChanges() PASSED
+
+ShapeTest > tEntersPointDown() PASSED
+
+> Task :blockfall-core:check
+> Task :blockfall-core:build
+> Task :blockfall-fabric:compileJava
+> Task :blockfall-fabric:classes
+> Task :blockfall-fabric:compileClientJava
+> Task :blockfall-fabric:processIncludeJars
+> Task :blockfall-fabric:clientClasses
+> Task :blockfall-fabric:compileTestJava NO-SOURCE
+> Task :blockfall-fabric:testClasses UP-TO-DATE
+> Task :blockfall-fabric:test NO-SOURCE
+> Task :blockfall-fabric:check UP-TO-DATE
+> Task :blockfall-fabric:jar
+> Task :blockfall-fabric:assemble
+> Task :blockfall-fabric:build
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1796785996849.json
+
+BUILD SUCCESSFUL in 27s
+11 actionable tasks: 11 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.8.2/userguide/configuration_cache_enabling.html

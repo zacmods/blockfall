@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.zacmods.blockfall.core.BlockfallGameTest" tests="30" skipped="0" failures="0" errors="0" timestamp="2026-12-09T03:13:32.733Z" hostname="runnervm5g69j" time="0.112">
+  <properties/>
+  <testcase name="landedShapeLocksAfterTheLockDelay()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.04"/>
+  <testcase name="oneLineScoresAHundredTimesLevelThenCollapsesAfterTheClearDelay()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.002"/>
+  <testcase name="turningBothWaysReturnsToTheStart()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.009"/>
+  <testcase name="heldDirectionMovesOnceWaitsThenRepeatsEveryTick()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.001"/>
+  <testcase name="blockedEntryEndsTheGame()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.002"/>
+  <testcase name="sameSeedAndInputsGiveTheSameGame()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.007"/>
+  <testcase name="rubbleArrivesBeforeTheNextShapeNotUnderTheFallingOne()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.001"/>
+  <testcase name="iTurnsAgainstTheRightWallByStepping()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.002"/>
+  <testcase name="movingALandedShapeRestartsTheLockDelay()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.001"/>
+  <testcase name="oDoesNotTurn()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.0"/>
+  <testcase name="turnThatFitsNowhereDoesNothing()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.001"/>
+  <testcase name="rubblePushingTheStackOutOfTheTopEndsTheGame()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.0"/>
+  <testcase name="shapeEntersAfterTheEntryDelayAtTheTopCentre()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.001"/>
+  <testcase name="landingCellsShowWhereTheShapeWouldStop()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.0"/>
+  <testcase name="lockDelayRestartsAreLimited()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.001"/>
+  <testcase name="quickTapWithinOneTickStillMoves()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.001"/>
+  <testcase name="releasingStopsTheRepeat()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.0"/>
+  <testcase name="speedStopsRisingAtLevelFifteen()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.0"/>
+  <testcase name="spawnPositionMatchesWhereShapesEnter()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.001"/>
+  <testcase name="pausedGameDoesNothing()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.0"/>
+  <testcase name="softDropFallsEveryTickAndScoresOnePerRow()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.001"/>
+  <testcase name="stopEndsTheGameOnce()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.001"/>
+  <testcase name="levelRisesEveryTenLinesAndSpeedsUp()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.001"/>
+  <testcase name="levelOneFallsOneRowEveryTwentyTicks()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.0"/>
+  <testcase name="hardDropLocksAtOnceAndScoresTwoPerRow()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.0"/>
+  <testcase name="nextShapeIsShownWhenAShapeEnters()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.0"/>
+  <testcase name="earlyHardDropIsIgnoredWhileEntering()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.0"/>
+  <testcase name="presetsUseTheirOwnHeightsAndNeverTwenty()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.001"/>
+  <testcase name="quadScoresSixteenHundredTimesLevelAndSendsThreeRubbleRows()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.0"/>
+  <testcase name="repeatedKeyDownFromTheClientDoesNotMoveTwice()" classname="com.zacmods.blockfall.core.BlockfallGameTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

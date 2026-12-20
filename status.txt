@@ -1,0 +1,4 @@
+commit=aa734b52572707cc6107a9f2ba2ce0bd8055e213
+outcome=success
+smoke=success
+run=https://github.com/zacmods/blockfall/actions/runs/50590062367

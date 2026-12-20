@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.zacmods.blockfall.core.BoardTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-20T06:15:42.778Z" hostname="runnervmee2he" time="0.015">
+  <properties/>
+  <testcase name="findsFullRowsLowestFirst()" classname="com.zacmods.blockfall.core.BoardTest" time="0.0"/>
+  <testcase name="rubbleReportsPushingCellsOutOfTheTop()" classname="com.zacmods.blockfall.core.BoardTest" time="0.0"/>
+  <testcase name="removingRowsDropsEverythingAbove()" classname="com.zacmods.blockfall.core.BoardTest" time="0.003"/>
+  <testcase name="rubblePushesTheStackUpWithOneGapPerRow()" classname="com.zacmods.blockfall.core.BoardTest" time="0.002"/>
+  <testcase name="outsideTheGridIsNeverOpen()" classname="com.zacmods.blockfall.core.BoardTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

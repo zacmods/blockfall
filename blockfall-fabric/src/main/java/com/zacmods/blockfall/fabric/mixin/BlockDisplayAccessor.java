@@ -5,7 +5,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-/** Reaches BlockDisplay's private setter (private in 26.2). */
+/** Reaches BlockDisplay's private setter (private in 26.1). */
 @Mixin(Display.BlockDisplay.class)
 public interface BlockDisplayAccessor {
 	@Invoker("setBlockState")

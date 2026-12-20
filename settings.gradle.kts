@@ -13,5 +13,5 @@ rootProject.name = "blockfall"
 
 // The game logic on its own (plain Java, unit-tested).
 include("blockfall-core")
-// The Fabric mod for Minecraft Java Edition 26.2.
+// The Fabric mod for Minecraft Java Edition 26.1.
 include("blockfall-fabric")

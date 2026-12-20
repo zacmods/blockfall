@@ -10,7 +10,7 @@ repositories {
 }
 
 java {
-    // Built with whatever JDK runs Gradle (Java 25 for Minecraft 26.2), but kept to Java 21
+    // Built with whatever JDK runs Gradle (Java 25 for Minecraft 26.1), but kept to Java 21
     // bytecode so the game logic stays usable outside the mod too.
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21

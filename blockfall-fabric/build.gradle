@@ -1,5 +1,5 @@
-// Based on FabricMC's example mod for Minecraft 26.2.
-// 26.2 is unobfuscated, so this uses the non-remapping Loom plugin and Mojang's own names.
+// Based on FabricMC's example mod for Minecraft 26.1.
+// 26.1 is unobfuscated, so this uses the non-remapping Loom plugin and Mojang's own names.
 plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }

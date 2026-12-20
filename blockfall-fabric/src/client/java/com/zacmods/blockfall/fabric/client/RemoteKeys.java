@@ -35,7 +35,7 @@ import net.minecraft.world.phys.HitResult;
 public final class RemoteKeys {
 	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Blockfall.id("controls"));
 
-	// Every key uses InputConstants rather than raw key numbers (26.3 and later read input through SDL).
+	// Every key uses InputConstants rather than raw key numbers; new KeyMapping(name, key, category) is a keyboard key.
 	private static final KeyMapping LEFT = key("left", InputConstants.KEY_LEFT);
 	private static final KeyMapping RIGHT = key("right", InputConstants.KEY_RIGHT);
 	private static final KeyMapping SOFT_DROP = key("soft_drop", InputConstants.KEY_DOWN);
@@ -54,7 +54,7 @@ public final class RemoteKeys {
 
 	private static KeyMapping key(String name, int keyCode) {
 		return KeyMappingHelper.registerKeyMapping(new KeyMapping(
-				"key.blockfall." + name, InputConstants.Type.KEYBOARD, keyCode, CATEGORY));
+				"key.blockfall." + name, keyCode, CATEGORY));
 	}
 
 	public static void initialize() {

@@ -11,6 +11,6 @@ public class BlockfallClient implements ClientModInitializer {
 		RemoteKeys.initialize();
 		BigMessages.initialize();
 		ClientPlayNetworking.registerGlobalReceiver(OpenSetupPayload.TYPE,
-				(payload, context) -> context.client().gui.setScreen(new SetupScreen(payload.pos(), payload.settings())));
+				(payload, context) -> context.client().setScreen(new SetupScreen(payload.pos(), payload.settings())));
 	}
 }

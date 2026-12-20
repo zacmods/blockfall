@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "blockfall:game_base"
+        "recipe": "blockfall:game_base"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -7,6 +7,7 @@ import com.zacmods.blockfall.fabric.block.entity.ModBlockEntities;
 import com.zacmods.blockfall.fabric.item.ModItems;
 import com.zacmods.blockfall.fabric.item.RemoteLink;
 import com.zacmods.blockfall.fabric.network.SetupNetworking;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -46,11 +47,19 @@ import org.jetbrains.annotations.Nullable;
  * Sneak + right-click (empty hand or Remote): stops the game; again, puts the board away.
  */
 public class GameBaseBlock extends BaseEntityBlock {
+	/** Before 26.3, every BaseEntityBlock has to supply a codec. */
+	public static final MapCodec<GameBaseBlock> CODEC = simpleCodec(GameBaseBlock::new);
+
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
 	public GameBaseBlock(Properties properties) {
 		super(properties);
 		registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
+	}
+
+	@Override
+	protected MapCodec<? extends BaseEntityBlock> codec() {
+		return CODEC;
 	}
 
 	@Override

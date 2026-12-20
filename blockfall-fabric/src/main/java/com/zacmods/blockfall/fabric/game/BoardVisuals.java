@@ -160,7 +160,7 @@ public final class BoardVisuals {
 				}
 			}
 			case BEAMS -> {
-				BlockState sheath = Blocks.STAINED_GLASS.lightBlue().defaultBlockState();
+				BlockState sheath = Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
 				BlockState core = Blocks.WHITE_CONCRETE.defaultBlockState();
 				float pad = (1 - BEAM) / 2;
 				float corePad = (1 - BEAM_CORE) / 2;

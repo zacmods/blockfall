@@ -176,7 +176,9 @@ Each jar works with one Minecraft version (and that version's hotfixes, like 26.
 |---|---|---|
 | 26.4 | `main` | `+26.4.jar` |
 | 26.3 | `26.3` | `+26.3.jar` |
+| 26.2 | `26.2` | `+26.2.jar` |
+| 26.1 (26.1 to 26.1.2) | `26.1` | `+26.1.jar` |
 
-To build the 26.3 version, run the build on the `26.3` branch (Actions tab → pick the branch), or check it out and run `./gradlew build`.
+To build an older version, check out its branch and run `./gradlew build`, or run the build on that branch from the Actions tab. On the `26.2` and `26.1` branches, every push builds automatically and saves its results to `builds-26.2` or `builds-26.1`.
 
 When the next Minecraft version comes out, first copy `main` to a branch named after the current version (for example `26.4`), then update `main` to the new version. Players on older versions can keep using the older files on CurseForge.

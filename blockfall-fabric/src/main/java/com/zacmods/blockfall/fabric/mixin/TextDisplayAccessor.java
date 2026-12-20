@@ -5,7 +5,7 @@ import net.minecraft.world.entity.Display;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-/** Reaches TextDisplay's private setters (private in 26.3). */
+/** Reaches TextDisplay's private setters (private in 26.2). */
 @Mixin(Display.TextDisplay.class)
 public interface TextDisplayAccessor {
 	@Invoker("setText")

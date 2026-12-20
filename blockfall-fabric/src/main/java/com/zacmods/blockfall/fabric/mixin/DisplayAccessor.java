@@ -6,7 +6,7 @@ import net.minecraft.world.entity.Display;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-/** Reaches Display's private setters (private in 26.3). */
+/** Reaches Display's private setters (private in 26.2). */
 @Mixin(Display.class)
 public interface DisplayAccessor {
 	@Invoker("setPosRotInterpolationDuration")

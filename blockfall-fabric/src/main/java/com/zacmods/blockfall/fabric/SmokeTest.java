@@ -23,7 +23,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
@@ -348,15 +348,15 @@ public final class SmokeTest {
 	/** Score text displays, or (text false) the shapes' block displays. */
 	private static int countDisplays(ServerLevel level, boolean text) {
 		return text
-				? level.getEntities(EntityTypes.TEXT_DISPLAY, e -> e.entityTags().contains(BoardVisuals.TAG)).size()
+				? level.getEntities(EntityType.TEXT_DISPLAY, e -> e.entityTags().contains(BoardVisuals.TAG)).size()
 				: countTagged(level, BoardVisuals.SHAPE_TAG);
 	}
 
 	/** Block displays (and, for the common tag, text displays) carrying a tag. */
 	private static int countTagged(ServerLevel level, String tag) {
-		int n = level.getEntities(EntityTypes.BLOCK_DISPLAY, e -> e.entityTags().contains(tag)).size();
+		int n = level.getEntities(EntityType.BLOCK_DISPLAY, e -> e.entityTags().contains(tag)).size();
 		if (tag.equals(BoardVisuals.TAG)) {
-			n += level.getEntities(EntityTypes.TEXT_DISPLAY, e -> e.entityTags().contains(tag)).size();
+			n += level.getEntities(EntityType.TEXT_DISPLAY, e -> e.entityTags().contains(tag)).size();
 		}
 		return n;
 	}

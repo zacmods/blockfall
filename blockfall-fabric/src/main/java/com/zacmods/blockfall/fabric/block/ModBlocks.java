@@ -6,7 +6,6 @@ import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.references.BlockItemId;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
@@ -18,7 +17,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /** Blockfall's blocks. */
 public final class ModBlocks {
-	public static final BlockItemId GAME_BASE_ID = blockItemId("game_base");
+	public static final Identifier GAME_BASE_ID = Blockfall.id("game_base");
 
 	/** As tough as stone and needs a pickaxe, like stone. Drops itself (see its loot table). */
 	public static final Block GAME_BASE = register(
@@ -53,18 +52,15 @@ public final class ModBlocks {
 				.register(tab -> tab.accept(GAME_BASE.asItem()));
 	}
 
-	private static BlockItemId blockItemId(String name) {
-		Identifier id = Blockfall.id(name);
-		return BlockItemId.create(id, id);
-	}
-
-	private static Block register(BlockItemId id, Function<BlockBehaviour.Properties, Block> factory,
+	private static Block register(Identifier id, Function<BlockBehaviour.Properties, Block> factory,
 			BlockBehaviour.Properties properties) {
-		Block block = factory.apply(properties.setId(id.block()));
-		Registry.register(BuiltInRegistries.BLOCK, id.block(), block);
+		ResourceKey<Block> blockKey = ResourceKey.create(Registries.BLOCK, id);
+		Block block = factory.apply(properties.setId(blockKey));
+		Registry.register(BuiltInRegistries.BLOCK, blockKey, block);
 
-		BlockItem item = new BlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(id.item()));
-		Registry.register(BuiltInRegistries.ITEM, id.item(), item);
+		ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, id);
+		BlockItem item = new BlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(itemKey));
+		Registry.register(BuiltInRegistries.ITEM, itemKey, item);
 
 		return block;
 	}

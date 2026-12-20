@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.state.BlockState;
  *
  * <p>To add a look: add a value here named exactly like the vanilla block's id (PINK_WOOL for
  * minecraft:pink_wool), with that block. The build writes the Board Cell's block-state file from this
- * list, so nothing else needs editing. In 26.3, dyed blocks come in color collections
- * ({@code Blocks.WOOL.pink()}) and copper in a weathering collection ({@code Blocks.COPPER_BLOCK.weathering().unaffected()}).
+ * list, so nothing else needs editing. Before 26.3, dyed blocks and copper are plain fields
+ * ({@code Blocks.PINK_WOOL}, {@code Blocks.COPPER_BLOCK}), not color or weathering collections.
  */
 public enum CellMaterial implements StringRepresentable {
 	// Builder
@@ -27,38 +27,38 @@ public enum CellMaterial implements StringRepresentable {
 	QUARTZ_BLOCK(Blocks.QUARTZ_BLOCK),
 	COBBLED_DEEPSLATE(Blocks.COBBLED_DEEPSLATE),
 	// Concrete
-	RED_CONCRETE(Blocks.CONCRETE.red()),
-	LIGHT_BLUE_CONCRETE(Blocks.CONCRETE.lightBlue()),
-	LIME_CONCRETE(Blocks.CONCRETE.lime()),
-	ORANGE_CONCRETE(Blocks.CONCRETE.orange()),
-	YELLOW_CONCRETE(Blocks.CONCRETE.yellow()),
-	MAGENTA_CONCRETE(Blocks.CONCRETE.magenta()),
-	CYAN_CONCRETE(Blocks.CONCRETE.cyan()),
-	GRAY_CONCRETE(Blocks.CONCRETE.gray()),
+	RED_CONCRETE(Blocks.RED_CONCRETE),
+	LIGHT_BLUE_CONCRETE(Blocks.LIGHT_BLUE_CONCRETE),
+	LIME_CONCRETE(Blocks.LIME_CONCRETE),
+	ORANGE_CONCRETE(Blocks.ORANGE_CONCRETE),
+	YELLOW_CONCRETE(Blocks.YELLOW_CONCRETE),
+	MAGENTA_CONCRETE(Blocks.MAGENTA_CONCRETE),
+	CYAN_CONCRETE(Blocks.CYAN_CONCRETE),
+	GRAY_CONCRETE(Blocks.GRAY_CONCRETE),
 	// Wool
-	PINK_WOOL(Blocks.WOOL.pink()),
-	BLUE_WOOL(Blocks.WOOL.blue()),
-	YELLOW_WOOL(Blocks.WOOL.yellow()),
-	RED_WOOL(Blocks.WOOL.red()),
-	GREEN_WOOL(Blocks.WOOL.green()),
-	WHITE_WOOL(Blocks.WOOL.white()),
-	PURPLE_WOOL(Blocks.WOOL.purple()),
-	GRAY_WOOL(Blocks.WOOL.gray()),
+	PINK_WOOL(Blocks.PINK_WOOL),
+	BLUE_WOOL(Blocks.BLUE_WOOL),
+	YELLOW_WOOL(Blocks.YELLOW_WOOL),
+	RED_WOOL(Blocks.RED_WOOL),
+	GREEN_WOOL(Blocks.GREEN_WOOL),
+	WHITE_WOOL(Blocks.WHITE_WOOL),
+	PURPLE_WOOL(Blocks.PURPLE_WOOL),
+	GRAY_WOOL(Blocks.GRAY_WOOL),
 	// Terracotta
-	YELLOW_TERRACOTTA(Blocks.DYED_TERRACOTTA.yellow()),
-	CYAN_TERRACOTTA(Blocks.DYED_TERRACOTTA.cyan()),
-	ORANGE_TERRACOTTA(Blocks.DYED_TERRACOTTA.orange()),
-	RED_TERRACOTTA(Blocks.DYED_TERRACOTTA.red()),
-	LIGHT_BLUE_TERRACOTTA(Blocks.DYED_TERRACOTTA.lightBlue()),
-	LIME_TERRACOTTA(Blocks.DYED_TERRACOTTA.lime()),
-	WHITE_TERRACOTTA(Blocks.DYED_TERRACOTTA.white()),
-	BROWN_TERRACOTTA(Blocks.DYED_TERRACOTTA.brown()),
+	YELLOW_TERRACOTTA(Blocks.YELLOW_TERRACOTTA),
+	CYAN_TERRACOTTA(Blocks.CYAN_TERRACOTTA),
+	ORANGE_TERRACOTTA(Blocks.ORANGE_TERRACOTTA),
+	RED_TERRACOTTA(Blocks.RED_TERRACOTTA),
+	LIGHT_BLUE_TERRACOTTA(Blocks.LIGHT_BLUE_TERRACOTTA),
+	LIME_TERRACOTTA(Blocks.LIME_TERRACOTTA),
+	WHITE_TERRACOTTA(Blocks.WHITE_TERRACOTTA),
+	BROWN_TERRACOTTA(Blocks.BROWN_TERRACOTTA),
 	// Ore blocks (cosmetic only: Board Cells drop nothing). Lapis block is shared with Builder.
 	REDSTONE_BLOCK(Blocks.REDSTONE_BLOCK),
 	DIAMOND_BLOCK(Blocks.DIAMOND_BLOCK),
 	GOLD_BLOCK(Blocks.GOLD_BLOCK),
 	EMERALD_BLOCK(Blocks.EMERALD_BLOCK),
-	COPPER_BLOCK(Blocks.COPPER_BLOCK.weathering().unaffected()),
+	COPPER_BLOCK(Blocks.COPPER_BLOCK),
 	IRON_BLOCK(Blocks.IRON_BLOCK),
 	COAL_BLOCK(Blocks.COAL_BLOCK),
 	/** Rows being cleared flash with this for a moment, in every theme. */

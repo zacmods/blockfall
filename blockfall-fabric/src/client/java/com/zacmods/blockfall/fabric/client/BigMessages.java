@@ -1,10 +1,6 @@
 package com.zacmods.blockfall.fabric.client;
 
-import com.zacmods.blockfall.fabric.Blockfall;
 import com.zacmods.blockfall.fabric.network.BigMessagePayload;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -16,6 +12,9 @@ import org.joml.Matrix3x2fStack;
  * Big on-screen text. The countdown is huge (about ten times normal text) in the middle of the screen,
  * because when it starts it's the whole focus; game pop-ups are large, above the middle; information
  * is a little smaller, below them. Each pops in, holds, and fades out.
+ *
+ * <p>The loader passes each {@link BigMessagePayload} to {@link #show} and draws {@link #extract} as a
+ * HUD layer just below the chat.
  */
 public final class BigMessages {
 	private record Shown(String text, float scale, int rgb, long startMs, int durationMs, float yFraction) {
@@ -32,12 +31,7 @@ public final class BigMessages {
 	private BigMessages() {
 	}
 
-	public static void initialize() {
-		ClientPlayNetworking.registerGlobalReceiver(BigMessagePayload.TYPE, (payload, context) -> show(payload));
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Blockfall.id("big_messages"), BigMessages::extract);
-	}
-
-	private static void show(BigMessagePayload payload) {
+	public static void show(BigMessagePayload payload) {
 		long now = Util.getMillis();
 		switch (payload.style()) {
 			case BigMessagePayload.COUNTDOWN -> countdown = new Shown(payload.text(), 10f, 0xFFD84A, now, 1000, 0.5f);
@@ -47,7 +41,7 @@ public final class BigMessages {
 		}
 	}
 
-	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	public static void extract(GuiGraphicsExtractor graphics, DeltaTracker delta) {
 		long now = Util.getMillis();
 		countdown = draw(graphics, countdown, now);
 		popup = draw(graphics, popup, now);

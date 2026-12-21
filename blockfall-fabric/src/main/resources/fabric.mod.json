@@ -12,10 +12,10 @@
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"com.zacmods.blockfall.fabric.Blockfall"
+			"com.zacmods.blockfall.fabric.BlockfallFabric"
 		],
 		"client": [
-			"com.zacmods.blockfall.fabric.client.BlockfallClient"
+			"com.zacmods.blockfall.fabric.client.BlockfallFabricClient"
 		]
 	},
 	"mixins": [

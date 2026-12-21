@@ -15,3 +15,5 @@ rootProject.name = "blockfall"
 include("blockfall-core")
 // The Fabric mod for Minecraft Java Edition 26.2.
 include("blockfall-fabric")
+// The NeoForge mod: the same code as blockfall-fabric, with NeoForge's entrypoints.
+include("blockfall-neoforge")

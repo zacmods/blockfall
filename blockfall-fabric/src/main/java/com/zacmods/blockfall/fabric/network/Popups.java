@@ -1,7 +1,6 @@
 package com.zacmods.blockfall.fabric.network;
 
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import com.zacmods.blockfall.fabric.platform.Platform;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
@@ -17,14 +16,10 @@ public final class Popups {
 	private Popups() {
 	}
 
-	public static void initialize() {
-		PayloadTypeRegistry.clientboundPlay().register(BigMessagePayload.TYPE, BigMessagePayload.CODEC);
-	}
-
 	/** A countdown number ("3", "2", "1"), or "Go!" when {@code go}: huge, in the middle of the screen. */
 	public static void countdown(ServerPlayer player, String text, boolean go) {
 		if (canShow(player)) {
-			ServerPlayNetworking.send(player, new BigMessagePayload(text, go ? BigMessagePayload.GO : BigMessagePayload.COUNTDOWN));
+			Platform.send(player, new BigMessagePayload(text, go ? BigMessagePayload.GO : BigMessagePayload.COUNTDOWN));
 		} else {
 			player.connection.send(new ClientboundSetTitlesAnimationPacket(0, 20, 5));
 			player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(text)));
@@ -34,7 +29,7 @@ public final class Popups {
 	/** Something that just happened in the game (a line clear, a level up): large, above the middle. */
 	public static void popup(ServerPlayer player, String text) {
 		if (canShow(player)) {
-			ServerPlayNetworking.send(player, new BigMessagePayload(text, BigMessagePayload.POPUP));
+			Platform.send(player, new BigMessagePayload(text, BigMessagePayload.POPUP));
 		} else {
 			player.sendOverlayMessage(Component.literal(text));
 		}
@@ -43,13 +38,13 @@ public final class Popups {
 	/** Information or a hint for the player (paused, linked, too far...): smaller, and stays longer. */
 	public static void info(Player player, Component text) {
 		if (player instanceof ServerPlayer serverPlayer && canShow(serverPlayer)) {
-			ServerPlayNetworking.send(serverPlayer, new BigMessagePayload(text.getString(), BigMessagePayload.INFO));
+			Platform.send(serverPlayer, new BigMessagePayload(text.getString(), BigMessagePayload.INFO));
 		} else {
 			player.sendOverlayMessage(text);
 		}
 	}
 
 	private static boolean canShow(ServerPlayer player) {
-		return ServerPlayNetworking.canSend(player, BigMessagePayload.TYPE);
+		return Platform.canSend(player, BigMessagePayload.TYPE);
 	}
 }

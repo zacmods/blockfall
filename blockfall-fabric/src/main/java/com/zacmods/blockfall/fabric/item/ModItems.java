@@ -2,13 +2,11 @@ package com.zacmods.blockfall.fabric.item;
 
 import com.zacmods.blockfall.fabric.Blockfall;
 import java.util.function.Function;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 
 /** Blockfall's items and item data. */
@@ -33,9 +31,11 @@ public final class ModItems {
 	private ModItems() {
 	}
 
+	/**
+	 * Called by the loader when items may be registered; touching this class registers the fields above.
+	 * The loader also puts the Remote in the Tools &amp; Utilities tab.
+	 */
 	public static void initialize() {
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-				.register(tab -> tab.accept(REMOTE));
 	}
 
 	private static Item register(String name, Function<Item.Properties, Item> factory, Item.Properties properties) {

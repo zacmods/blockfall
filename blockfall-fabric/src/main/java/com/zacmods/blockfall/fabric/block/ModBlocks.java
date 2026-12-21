@@ -2,14 +2,12 @@ package com.zacmods.blockfall.fabric.block;
 
 import com.zacmods.blockfall.fabric.Blockfall;
 import java.util.function.Function;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -46,10 +44,11 @@ public final class ModBlocks {
 	private ModBlocks() {
 	}
 
-	/** Called from the mod initializer, which also forces the fields above to register. */
+	/**
+	 * Called by the loader when blocks may be registered; touching this class registers the fields above.
+	 * The loader also puts the Game Base in the Tools &amp; Utilities tab.
+	 */
 	public static void initialize() {
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-				.register(tab -> tab.accept(GAME_BASE.asItem()));
 	}
 
 	private static Block register(Identifier id, Function<BlockBehaviour.Properties, Block> factory,

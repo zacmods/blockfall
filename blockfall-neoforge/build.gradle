@@ -1,0 +1,101 @@
+// The NeoForge version of Blockfall, built with NeoForge's ModDevGradle (based on NeoForge's MDK).
+// Almost all of the mod is shared with blockfall-fabric: this project compiles the same Java files and
+// resources from there, minus the few Fabric-only ones, and adds NeoForge's own entrypoints.
+plugins {
+	id 'java'
+	id 'net.neoforged.moddev' version "${moddev_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = "blockfall-neoforge"
+}
+
+def fabricDir = project(':blockfall-fabric').projectDir
+def coreDir = project(':blockfall-core').projectDir
+
+sourceSets {
+	main {
+		java {
+			// The game logic, packed into the same jar (as on Fabric).
+			srcDir("${coreDir}/src/main/java")
+			// The shared mod code. On NeoForge, client and common code live in one jar.
+			srcDir("${fabricDir}/src/main/java")
+			srcDir("${fabricDir}/src/client/java")
+			// Fabric's entrypoints; NeoForge's own are in this project.
+			exclude('com/zacmods/blockfall/fabric/BlockfallFabric.java')
+			exclude('com/zacmods/blockfall/fabric/client/BlockfallFabricClient.java')
+		}
+		resources {
+			srcDir("${fabricDir}/src/main/resources")
+			// Written from CellMaterial.java by blockfall-fabric's generateBoardCellStates task.
+			srcDir("${fabricDir}/build/generated/resources")
+			exclude('fabric.mod.json')
+		}
+	}
+}
+
+neoForge {
+	version = project.neoforge_version
+
+	runs {
+		client {
+			client()
+		}
+		server {
+			server()
+			programArgument '--nogui'
+		}
+		configureEach {
+			logLevel = org.slf4j.event.Level.INFO
+		}
+	}
+
+	mods {
+		"blockfall" {
+			sourceSet(sourceSets.main)
+		}
+	}
+}
+
+// Writes neoforge.mods.toml with this branch's versions filled in.
+def generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+	def replaceProperties = [
+			mod_version            : project.mod_version,
+			neoforge_version       : project.neoforge_version,
+			minecraft_version_range: project.neoforge_minecraft_version_range,
+	]
+	inputs.properties replaceProperties
+	expand replaceProperties
+	from "src/main/templates"
+	into layout.buildDirectory.dir("generated/sources/modMetadata")
+}
+sourceSets.main.resources.srcDir(generateModMetadata)
+neoForge.ideSyncTask generateModMetadata
+
+tasks.named("processResources") {
+	dependsOn(":blockfall-fabric:generateBoardCellStates")
+}
+tasks.matching { it.name == "sourcesJar" }.configureEach {
+	dependsOn(":blockfall-fabric:generateBoardCellStates")
+}
+
+jar {
+	from(rootProject.file("LICENSE")) {
+		rename { "${it}_blockfall" }
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}

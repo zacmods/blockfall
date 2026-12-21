@@ -1,8 +1,8 @@
 name: Build
 
-# Builds the mod on every push to main or a version branch (and on demand from the Actions tab).
-# The jar is attached to the run as an artifact, and the latest jar, build log
-# and status are also saved to the "builds" branch ("builds-<branch>" for version branches).
+# Builds the mod (Fabric and NeoForge) on every push to main or a version branch (and on demand
+# from the Actions tab). The jars are attached to the run as an artifact, and the latest jars, build
+# log and status are also saved to the "builds" branch ("builds-<branch>" for other branches).
 on:
   push:
     branches: [main, '26.*']
@@ -50,6 +50,22 @@ jobs:
           # Any error about Blockfall's own data (recipes, advancements, loot tables, block states) fails the build.
           if grep -iE "blockfall:" server-log.txt | grep -iE "error|couldn't|failed to (load|parse)"; then exit 1; fi
 
+      - name: NeoForge server smoke test
+        id: smoke_neoforge
+        if: always() && steps.build.outcome == 'success'
+        run: |
+          # The same SmokeTest.java, on a real NeoForge dedicated server (the run already passes --nogui).
+          mkdir -p blockfall-neoforge/run
+          echo "eula=true" > blockfall-neoforge/run/eula.txt
+          printf 'online-mode=false\nspawn-protection=0\n' > blockfall-neoforge/run/server.properties
+          BLOCKFALL_SMOKE_TEST=1 timeout 900 ./gradlew :blockfall-neoforge:runServer 2>&1 | tee neoforge-server-log.txt || true
+          BLOCKFALL_SMOKE_TEST=2 timeout 900 ./gradlew :blockfall-neoforge:runServer 2>&1 | tee neoforge-server-log-2.txt || true
+          cat neoforge-server-log-2.txt >> neoforge-server-log.txt
+          grep -E "Blockfall smoke test|Mixin|ERROR|Exception" neoforge-server-log.txt | head -80 > neoforge-smoke-summary.txt || true
+          grep -q "\[Blockfall smoke test\] PASS phase 1" neoforge-server-log.txt
+          grep -q "\[Blockfall smoke test\] PASS phase 2" neoforge-server-log.txt
+          if grep -iE "blockfall:" neoforge-server-log.txt | grep -iE "error|couldn't|failed to (load|parse)"; then exit 1; fi
+
       - name: API dump (only if .github/inspect.txt lists classes)
         if: always() && hashFiles('.github/inspect.txt') != ''
         run: |
@@ -77,6 +93,7 @@ jobs:
           name: blockfall-${{ github.ref_name }}
           path: |
             blockfall-fabric/build/libs/*.jar
+            blockfall-neoforge/build/libs/*.jar
             build-log.txt
           if-no-files-found: warn
 
@@ -86,16 +103,19 @@ jobs:
           TOKEN: ${{ github.token }}
           OUTCOME: ${{ steps.build.outcome }}
           SMOKE: ${{ steps.smoke.outcome }}
+          SMOKE_NEOFORGE: ${{ steps.smoke_neoforge.outcome }}
         run: |
           mkdir -p /tmp/out
           cp build-log.txt /tmp/out/ 2>/dev/null || true
           cp api-dump.txt /tmp/out/ 2>/dev/null || true
           cp server-log.txt smoke-summary.txt /tmp/out/ 2>/dev/null || true
+          cp neoforge-server-log.txt neoforge-smoke-summary.txt /tmp/out/ 2>/dev/null || true
           cp blockfall-fabric/build/libs/*.jar /tmp/out/ 2>/dev/null || true
+          cp blockfall-neoforge/build/libs/*.jar /tmp/out/ 2>/dev/null || true
           mkdir -p /tmp/out/test-results
           cp blockfall-core/build/test-results/test/*.xml /tmp/out/test-results/ 2>/dev/null || true
-          printf 'commit=%s\noutcome=%s\nsmoke=%s\nrun=%s/%s/actions/runs/%s\n' \
-            "$GITHUB_SHA" "$OUTCOME" "$SMOKE" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > /tmp/out/status.txt
+          printf 'commit=%s\noutcome=%s\nsmoke=%s\nsmoke_neoforge=%s\nrun=%s/%s/actions/runs/%s\n' \
+            "$GITHUB_SHA" "$OUTCOME" "$SMOKE" "$SMOKE_NEOFORGE" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > /tmp/out/status.txt
           cd /tmp/out
           branch=builds
           if [ "$GITHUB_REF_NAME" != "main" ]; then branch="builds-$GITHUB_REF_NAME"; fi

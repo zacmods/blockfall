@@ -1,0 +1,30 @@
+# NeoForge's description of the mod. The build fills in the versions from gradle.properties.
+license = "MIT"
+
+[[mods]]
+modId = "blockfall"
+version = "${mod_version}"
+displayName = "Blockfall"
+authors = "ZacMods"
+logoFile = "assets/blockfall/icon.png"
+description = '''
+A giant falling-block puzzle board you build and play in the world, from real full-size blocks.
+'''
+
+# Reaches Display entity setters that are private (shared with the Fabric version).
+[[mixins]]
+config = "blockfall.mixins.json"
+
+[[dependencies.blockfall]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neoforge_version},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.blockfall]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"

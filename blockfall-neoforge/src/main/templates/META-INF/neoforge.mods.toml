@@ -6,7 +6,7 @@ modId = "blockfall"
 version = "${mod_version}"
 displayName = "Blockfall"
 authors = "ZacMods"
-logoFile = "assets/blockfall/icon.png"
+iconFile = "assets/blockfall/icon.png"
 description = '''
 A giant falling-block puzzle board you build and play in the world, from real full-size blocks.
 '''

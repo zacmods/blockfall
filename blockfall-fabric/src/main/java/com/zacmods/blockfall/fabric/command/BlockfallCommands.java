@@ -11,7 +11,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Optional;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -35,43 +34,43 @@ public final class BlockfallCommands {
 	private BlockfallCommands() {
 	}
 
-	public static void register() {
-		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
-				Commands.literal("blockfall")
-						.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
-						.then(Commands.literal("start")
-								.executes(c -> start(c, null))
-								.then(Commands.literal("easy").executes(c -> start(c, Difficulty.EASY)))
-								.then(Commands.literal("normal").executes(c -> start(c, Difficulty.NORMAL)))
-								.then(Commands.literal("hard").executes(c -> start(c, Difficulty.HARD))))
-						.then(Commands.literal("stop").executes(c -> withBase(c, base -> {
-							base.stop();
-							return "Game stopped.";
+	/** The whole {@code /blockfall} command; each loader registers it with the server's commands. */
+	public static LiteralArgumentBuilder<CommandSourceStack> command() {
+		return Commands.literal("blockfall")
+				.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+				.then(Commands.literal("start")
+						.executes(c -> start(c, null))
+						.then(Commands.literal("easy").executes(c -> start(c, Difficulty.EASY)))
+						.then(Commands.literal("normal").executes(c -> start(c, Difficulty.NORMAL)))
+						.then(Commands.literal("hard").executes(c -> start(c, Difficulty.HARD))))
+				.then(Commands.literal("stop").executes(c -> withBase(c, base -> {
+					base.stop();
+					return "Game stopped.";
+				})))
+				.then(Commands.literal("pause").executes(c -> withBase(c, base -> {
+					base.setPaused(true);
+					return "Paused.";
+				})))
+				.then(Commands.literal("resume").executes(c -> withBase(c, base -> {
+					base.setPaused(false);
+					return "Carrying on after the countdown.";
+				})))
+				.then(Commands.literal("status").executes(c -> withBase(c, BlockfallCommands::status)))
+				.then(Commands.literal("marker")
+						.then(Commands.literal("on").executes(c -> withBase(c, base -> {
+							base.setLandingMarker(true);
+							return "Landing marker on.";
 						})))
-						.then(Commands.literal("pause").executes(c -> withBase(c, base -> {
-							base.setPaused(true);
-							return "Paused.";
-						})))
-						.then(Commands.literal("resume").executes(c -> withBase(c, base -> {
-							base.setPaused(false);
-							return "Carrying on after the countdown.";
-						})))
-						.then(Commands.literal("status").executes(c -> withBase(c, BlockfallCommands::status)))
-						.then(Commands.literal("marker")
-								.then(Commands.literal("on").executes(c -> withBase(c, base -> {
-									base.setLandingMarker(true);
-									return "Landing marker on.";
-								})))
-								.then(Commands.literal("off").executes(c -> withBase(c, base -> {
-									base.setLandingMarker(false);
-									return "Landing marker off.";
-								}))))
-						.then(control("left", Input.LEFT))
-						.then(control("right", Input.RIGHT))
-						.then(control("down", Input.SOFT_DROP))
-						.then(control("rotate", Input.ROTATE_CW))
-						.then(control("rotateback", Input.ROTATE_CCW))
-						.then(control("drop", Input.HARD_DROP))));
+						.then(Commands.literal("off").executes(c -> withBase(c, base -> {
+							base.setLandingMarker(false);
+							return "Landing marker off.";
+						}))))
+				.then(control("left", Input.LEFT))
+				.then(control("right", Input.RIGHT))
+				.then(control("down", Input.SOFT_DROP))
+				.then(control("rotate", Input.ROTATE_CW))
+				.then(control("rotateback", Input.ROTATE_CCW))
+				.then(control("drop", Input.HARD_DROP));
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> control(String name, Input input) {

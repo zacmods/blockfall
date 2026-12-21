@@ -1,15 +1,17 @@
 # Blockfall
 
-A Fabric mod that builds a giant, playable falling-block board in the Minecraft world.
+A Fabric and NeoForge mod that builds a giant, playable falling-block board in the Minecraft world.
 
 Target: Minecraft Java Edition 26.4, Fabric Loader 0.20.1, Fabric API 0.169.2+26.4, Loom 1.19, Gradle 9.8.2.
+NeoForge: 26.4.1.4-beta (Minecraft 26.4.1), ModDevGradle 2.0.151.
 
 ## What's here
 
 | Module | Stage | What it is |
 | --- | --- | --- |
 | `blockfall-core` | 2 (done) | The whole game with no Minecraft code: board, shapes, turning, falling, line clears, score, levels, rubble and game over. |
-| `blockfall-fabric` | 1 to 8 in part (done); polish round (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (operators can also use `/blockfall` commands). Packs `blockfall-core` inside its jar. |
+| `blockfall-fabric` | 1 to 8 in part (done); polish round (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (operators can also use `/blockfall` commands). Packs `blockfall-core` inside its jar. Nearly all of its code is plain Minecraft code that the NeoForge mod shares. |
+| `blockfall-neoforge` | New (to test in game) | The NeoForge mod. It compiles the same Java files and resources as `blockfall-fabric` (all but the two Fabric entrypoints) plus its own two entrypoints, so a change to the game only needs making once. Packs `blockfall-core` inside its jar. |
 
 ## Building
 
@@ -17,13 +19,16 @@ You need **JDK 25** (Minecraft 26.4 requires it). The first run downloads Gradle
 
 ```
 ./gradlew test                          # run the game-logic unit tests
-./gradlew :blockfall-fabric:runClient   # start Minecraft with the mod
-./gradlew build                         # build the mod jar
+./gradlew :blockfall-fabric:runClient   # start Minecraft with the Fabric mod
+./gradlew :blockfall-neoforge:runClient # start Minecraft with the NeoForge mod
+./gradlew build                         # build both mod jars
 ```
 
-The mod jar ends up in `blockfall-fabric/build/libs/blockfall-1.0.0+26.4.jar`. To play it outside the dev environment, put it in your `mods` folder along with Fabric API for 26.4.
+The Fabric jar ends up in `blockfall-fabric/build/libs/blockfall-1.0.0+26.4.jar`. To play it outside the dev environment, put it in your `mods` folder along with Fabric API for 26.4.
 
-In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the project SDK to Java 25.
+The NeoForge jar ends up in `blockfall-neoforge/build/libs/blockfall-neoforge-1.0.0+26.4.jar`. Put it in the `mods` folder of a NeoForge install; it needs nothing else. On 26.4 it needs NeoForge 26.4.1.4-beta or newer (so Minecraft 26.4.1), because NeoForge's 26.4 builds are still betas that change from build to build.
+
+In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the project SDK to Java 25. IntelliJ shows each source folder under one module only, so the shared files appear under `blockfall-fabric`; edit them there. The NeoForge entrypoints in `blockfall-neoforge` may show the shared classes in red in the editor, but Gradle builds them fine.
 
 ## Playing with the Remote
 
@@ -121,7 +126,7 @@ for (GameEvent e : game.drainEvents()) {
 
 ## Continuous build
 
-Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and runs a smoke test on a real dedicated server, twice: the first run places a Game Base, plays, checks the world, and leaves a game running as it saves and stops; the second run starts the same world and checks the game came back. The jar, build log and server log are saved to the `builds` branch. If `.github/inspect.txt` lists Minecraft classes (or `files:<regex>` lines), the build also saves their members (or matching jar paths) to `api-dump.txt`. That's how the mod is written against the real 26.4 API; remove the file afterwards so normal builds skip it.
+Every push to `main` or a `26.*` branch builds both jars on GitHub (Actions tab), runs the unit tests, and runs a smoke test on a real dedicated server, Fabric and then NeoForge, twice each: the first run places a Game Base, plays, checks the world, and leaves a game running as it saves and stops; the second run starts the same world and checks the game came back. The jars, build log and server logs are saved to the `builds` branch (`builds-<branch>` for other branches). If `.github/inspect.txt` lists Minecraft classes (or `files:<regex>` lines), the build also saves their members (or matching jar paths) to `api-dump.txt`. That's how the mod is written against the real 26.4 API; remove the file afterwards so normal builds skip it.
 
 ## Files in blockfall-core
 
@@ -139,9 +144,13 @@ Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and ru
 
 ## Files in blockfall-fabric
 
+Everything here is shared with the NeoForge mod except `BlockfallFabric` and `client/BlockfallFabricClient`. Those two (and NeoForge's two) are the only files that use a loader's own API: they register things and pass the loader's events and packets to the shared code. The package is still named `...fabric` for that history.
+
 | File | What it does |
 | --- | --- |
-| `Blockfall` | Main entrypoint: registers blocks; `Blockfall.id(...)` makes `blockfall:` identifiers |
+| `BlockfallFabric` | Fabric entrypoint: installs the Fabric hooks, registers blocks, items, packets, commands, the creative tab and the click guards |
+| `Blockfall` | The mod id and logger; `Blockfall.id(...)` makes `blockfall:` identifiers |
+| `platform/Platform`, `client/ClientPlatform` | The few things the shared code asks of the loader (send a packet, make a block entity type, register a key), filled in by each entrypoint |
 | `block/ModBlocks` | Registers the Game Base (with item), Board Cell and Frame blocks, and the creative tab entry |
 | `block/GameBaseBlock` | The Game Base: remembers which way the player faced; right-click starts a game or shows the score |
 | `block/BoardCellBlock`, `block/CellMaterial` | Board squares; each borrows a vanilla block's look (Builder theme). No item, no drops |
@@ -158,27 +167,36 @@ Every push to `main` builds on GitHub (Actions tab), runs the unit tests, and ru
 | `block/FrameBlock` | The frame block; random ticks remove orphans |
 | `game/BoardVisuals` | Falling and waiting shapes (display entities), sky drop, line-clear and crumble effects, sounds, score text, landing marker |
 | `mixin/*Accessor` | Reach Display entity setters that are private in 26.3 |
-| `SmokeTest` | Server smoke test, active only when BLOCKFALL_SMOKE_TEST is set (CI) |
+| `SmokeTest` | Server smoke test, active only when BLOCKFALL_SMOKE_TEST is set (CI); both loaders run it |
 | `item/ModItems`, `item/RemoteLink` | The Remote item, and the link (dimension + position) it stores, with its tooltip |
 | `network/RemoteInputPayload` | The key down/up packet from client to server |
 | `network/BigMessagePayload`, `network/Popups` | Big on-screen messages: countdown, pop-ups and info, with fallbacks |
 | `network/RemoteControl` | Server side of the Remote: checks every key report; blocks breaking and using while holding it |
 | `client/RemoteKeys` | Client side: the six key mappings, left/right click capture, sends key down/up |
-| `client/BlockfallClient` | Client entrypoint: sets up the Remote's keys |
+| `client/BlockfallFabricClient` | Fabric client entrypoint: installs the client hooks, sets up the Remote's keys, HUD layers and packet receivers |
 | `resources/assets/blockfall/...` | Block states, model, item definition, textures, English text, icon |
 | `resources/data/...` | Loot table (drops itself) and the pickaxe tag |
+
+## Files in blockfall-neoforge
+
+| File | What it does |
+| --- | --- |
+| `build.gradle` | Builds with ModDevGradle from `blockfall-fabric`'s sources and resources (minus `fabric.mod.json` and the two Fabric entrypoints) and `blockfall-core`'s sources |
+| `neoforge/BlockfallNeoForge` | NeoForge entrypoint: installs the NeoForge hooks; registers blocks, items and the block entity during NeoForge's register events; packets, commands, the creative tab and the click guards |
+| `neoforge/BlockfallNeoForgeClient` | NeoForge client entrypoint: key mappings, HUD layers, client packet handlers, the Remote's tick |
+| `templates/META-INF/neoforge.mods.toml` | NeoForge's mod description (versions filled in from `gradle.properties`) |
 
 ## Minecraft versions
 
 Each jar works with one Minecraft version (and that version's hotfixes, like 26.4.1). The jar name ends in the version it's for.
 
-| Minecraft | Branch | Jar name ends in |
-|---|---|---|
-| 26.4 | `main` | `+26.4.jar` |
-| 26.3 | `26.3` | `+26.3.jar` |
-| 26.2 | `26.2` | `+26.2.jar` |
-| 26.1 (26.1 to 26.1.2) | `26.1` | `+26.1.jar` |
+| Minecraft | Branch | Jar name ends in | NeoForge |
+|---|---|---|---|
+| 26.4 | `main` | `+26.4.jar` | 26.4.1.4-beta and newer (Minecraft 26.4.1) |
+| 26.3 | `26.3` | `+26.3.jar` | 26.3.0.119 and newer |
+| 26.2 | `26.2` | `+26.2.jar` | 26.2.0.95 and newer |
+| 26.1 (26.1 to 26.1.2) | `26.1` | `+26.1.jar` | 26.1.2.130 and newer (Minecraft 26.1.2) |
 
-To build an older version, check out its branch and run `./gradlew build`, or run the build on that branch from the Actions tab. On the `26.2` and `26.1` branches, every push builds automatically and saves its results to `builds-26.2` or `builds-26.1`.
+To build an older version, check out its branch and run `./gradlew build`, or run the build on that branch from the Actions tab. On the version branches, every push builds automatically and saves its results to `builds-<branch>` (for example `builds-26.2`).
 
 When the next Minecraft version comes out, first copy `main` to a branch named after the current version (for example `26.4`), then update `main` to the new version. Players on older versions can keep using the older files on CurseForge.

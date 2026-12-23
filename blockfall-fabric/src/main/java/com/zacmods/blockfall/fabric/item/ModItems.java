@@ -4,7 +4,6 @@ import com.zacmods.blockfall.fabric.Blockfall;
 import com.zacmods.blockfall.fabric.block.ModBlocks;
 import java.util.function.Function;
 import net.minecraft.core.Registry;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -13,18 +12,8 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 
-/** Blockfall's items and item data. */
+/** Blockfall's items (their data is in {@link ModComponents}). */
 public final class ModItems {
-	/** Which Game Base a Remote is linked to. */
-	public static final DataComponentType<RemoteLink> REMOTE_LINK = Registry.register(
-			BuiltInRegistries.DATA_COMPONENT_TYPE,
-			Blockfall.id("remote_link"),
-			DataComponentType.<RemoteLink>builder()
-					.persistent(RemoteLink.CODEC)
-					.networkSynchronized(RemoteLink.STREAM_CODEC)
-					.build()
-	);
-
 	/**
 	 * Controls a Game Base from a distance. Right-click a Game Base to link it; while held, the
 	 * Blockfall keys, left click and right click drive that board. Most of the work happens in

@@ -173,7 +173,7 @@ Everything here is shared with the NeoForge and Forge mods except `BlockfallFabr
 | `game/BoardVisuals` | Falling and waiting shapes (display entities), sky drop, line-clear and crumble effects, sounds, score text, landing marker |
 | `mixin/*Accessor` | Reach Display entity setters that are private in 26.1 |
 | `SmokeTest` | Server smoke test, active only when BLOCKFALL_SMOKE_TEST is set (CI); every loader runs it |
-| `item/ModItems`, `item/RemoteLink` | The Remote and Game Base items, and the link (dimension + position) a Remote stores, with its tooltip. Items are registered here, after the blocks, because Forge only takes items while it registers items |
+| `item/ModItems`, `item/ModComponents`, `item/RemoteLink` | The Remote and Game Base items; the link (dimension + position) a Remote stores, with its tooltip. Blocks, items and the link component are registered in separate classes because Forge only takes each kind while it registers that kind |
 | `network/RemoteInputPayload` | The key down/up packet from client to server |
 | `network/BigMessagePayload`, `network/Popups` | Big on-screen messages: countdown, pop-ups and info, with fallbacks |
 | `network/RemoteControl` | Server side of the Remote: checks every key report; blocks breaking and using while holding it |

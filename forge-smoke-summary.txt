@@ -1,0 +1,34 @@
+[15:11:34] [main/INFO] [ne.mi.fm.lo.mo.JarInJarDependencyLocator/JAR-JAR]: JarJar Candidated for com.github.LlamaLad7:MixinExtras
+[15:11:34] [main/INFO] [ne.mi.fm.lo.mo.JarInJarDependencyLocator/JAR-JAR]: 	*mixinextras-forge-0.5.4.jar!/META-INF/jars/MixinExtras-0.5.4.jar
+[15:11:37] [main/INFO] [MixinExtras|Service/]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.4).
+[15:11:40] [modloading-worker-0/INFO] [blockfall/]: [Blockfall smoke test] enabled, phase 1
+2026-12-23T15:11:43.769213436Z Server thread ERROR An exception occurred processing Appender DebugFile
+org.apache.logging.log4j.core.appender.AppenderLoggingException: java.lang.NoClassDefFoundError: Could not initialize class io.netty.channel.kqueue.Native
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.IllegalStateException: Only supported on OSX/BSD [in thread "Server thread"]
+[15:11:50] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] placed Game Base at 8, 200, 8
+[15:11:51] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: Easy board built with a Base-only frame (just the base), waiting for a key
+[15:11:51] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: Light beams: lit side columns, solid metal base, core and sheath displays
+[15:11:51] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: Glass frame: glass on all three sides
+[15:11:51] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: orphan cells remove themselves; the board's own blocks stay
+[15:11:52] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: nothing falls until a key is pressed
+[15:11:54] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: counting down
+[15:11:57] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: countdown done: falling shape, both waiting shapes and score text are showing
+[15:11:57] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: hard drop locked 4 Wool-theme cells and scored
+[15:11:57] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: everything standing where the shape landed was pushed out
+[15:12:02] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: stop crumbled the stack and removed the shapes
+[15:12:02] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: the finished game went on the board's high-score table
+[15:12:02] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: breaking the base removed frame, cells and displays
+[15:12:07] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] leaving a game running with score 44
+[15:12:07] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] PASS phase 1
+[15:12:15] [main/INFO] [ne.mi.fm.lo.mo.JarInJarDependencyLocator/JAR-JAR]: JarJar Candidated for com.github.LlamaLad7:MixinExtras
+[15:12:15] [main/INFO] [ne.mi.fm.lo.mo.JarInJarDependencyLocator/JAR-JAR]: 	*mixinextras-forge-0.5.4.jar!/META-INF/jars/MixinExtras-0.5.4.jar
+[15:12:19] [main/INFO] [MixinExtras|Service/]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.4).
+[15:12:21] [modloading-worker-0/INFO] [blockfall/]: [Blockfall smoke test] enabled, phase 2
+2026-12-23T15:12:25.619448806Z Server thread ERROR An exception occurred processing Appender DebugFile
+org.apache.logging.log4j.core.appender.AppenderLoggingException: java.lang.NoClassDefFoundError: Could not initialize class io.netty.channel.kqueue.Native
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.IllegalStateException: Only supported on OSX/BSD [in thread "Server thread"]
+[15:12:30] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: after a restart the game is back, paused, with its board, cells and score
+[15:12:34] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: a key and a countdown carry the saved game on
+[15:12:34] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: no leftover display entities after the restart
+[15:12:38] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: pause holds the game; continuing counts down first
+[15:12:38] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] PASS phase 2

@@ -5,7 +5,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 /**
- * The few things the shared client code needs from the mod loader. Fabric and NeoForge each install
+ * The few things the shared client code needs from the mod loader. Fabric, NeoForge and Forge each install
  * their own {@link Hooks} before anything else on the client touches {@link RemoteKeys}.
  */
 public final class ClientPlatform {

@@ -3,6 +3,7 @@ package com.zacmods.blockfall.fabric.client;
 import com.zacmods.blockfall.core.Input;
 import com.zacmods.blockfall.fabric.Blockfall;
 import com.zacmods.blockfall.fabric.block.ModBlocks;
+import com.zacmods.blockfall.fabric.item.ModComponents;
 import com.zacmods.blockfall.fabric.item.ModItems;
 import com.zacmods.blockfall.fabric.network.RemoteActionPayload;
 import com.zacmods.blockfall.fabric.network.RemoteInputPayload;
@@ -70,7 +71,7 @@ public final class RemoteKeys {
 			return;
 		}
 		String pauseKey = PAUSE.getTranslatedKeyMessage().getString();
-		String[] lines = player.getMainHandItem().get(ModItems.REMOTE_LINK) == null
+		String[] lines = player.getMainHandItem().get(ModComponents.REMOTE_LINK) == null
 				? new String[] {"Right-click a Game Base to link this Remote"}
 				: new String[] {"Pause / continue: " + pauseKey, "Stop: Sneak + " + pauseKey + " (while paused)"};
 		Font font = mc.font;

@@ -6,6 +6,7 @@ import com.zacmods.blockfall.fabric.block.ModBlocks;
 import com.zacmods.blockfall.fabric.block.entity.ModBlockEntities;
 import com.zacmods.blockfall.fabric.command.BlockfallCommands;
 import com.zacmods.blockfall.fabric.game.LoadedBases;
+import com.zacmods.blockfall.fabric.item.ModComponents;
 import com.zacmods.blockfall.fabric.item.ModItems;
 import com.zacmods.blockfall.fabric.network.ApplySetupPayload;
 import com.zacmods.blockfall.fabric.network.BigMessagePayload;
@@ -105,7 +106,7 @@ public final class BlockfallNeoForge {
 	/**
 	 * NeoForge only lets mods register while it posts these events, so this is when the shared classes
 	 * are first touched (which registers their fields). Blocks come first, then items (the Game Base's
-	 * item included), then block entity types.
+	 * item included); block entity types and the Remote's data component each go in their own event.
 	 */
 	private static void register(RegisterEvent event) {
 		if (event.getRegistryKey().equals(Registries.BLOCK)) {
@@ -114,6 +115,8 @@ public final class BlockfallNeoForge {
 			ModItems.initialize();
 		} else if (event.getRegistryKey().equals(Registries.BLOCK_ENTITY_TYPE)) {
 			ModBlockEntities.initialize();
+		} else if (event.getRegistryKey().equals(Registries.DATA_COMPONENT_TYPE)) {
+			ModComponents.initialize();
 		}
 	}
 

@@ -6,6 +6,7 @@ import com.zacmods.blockfall.fabric.block.ModBlocks;
 import com.zacmods.blockfall.fabric.block.entity.ModBlockEntities;
 import com.zacmods.blockfall.fabric.command.BlockfallCommands;
 import com.zacmods.blockfall.fabric.game.LoadedBases;
+import com.zacmods.blockfall.fabric.item.ModComponents;
 import com.zacmods.blockfall.fabric.item.ModItems;
 import com.zacmods.blockfall.fabric.network.ApplySetupPayload;
 import com.zacmods.blockfall.fabric.network.BigMessagePayload;
@@ -133,7 +134,7 @@ public final class BlockfallForge {
 	/**
 	 * Forge opens each registry only while it posts that registry's event, so this is when the shared
 	 * classes are first touched (which registers their fields): blocks, then items (the Game Base's item
-	 * included), then block entity types.
+	 * included), block entity types and the Remote's data component, each during its own registry's event.
 	 */
 	private static void register(RegisterEvent event) {
 		if (event.getRegistryKey().equals(Registries.BLOCK)) {
@@ -142,6 +143,8 @@ public final class BlockfallForge {
 			ModItems.initialize();
 		} else if (event.getRegistryKey().equals(Registries.BLOCK_ENTITY_TYPE)) {
 			ModBlockEntities.initialize();
+		} else if (event.getRegistryKey().equals(Registries.DATA_COMPONENT_TYPE)) {
+			ModComponents.initialize();
 		}
 	}
 

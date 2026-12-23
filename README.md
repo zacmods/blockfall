@@ -1,17 +1,19 @@
 # Blockfall
 
-A Fabric and NeoForge mod that builds a giant, playable falling-block board in the Minecraft world.
+A Fabric, NeoForge and Forge mod that builds a giant, playable falling-block board in the Minecraft world.
 
 Target: Minecraft Java Edition 26.3, Fabric Loader 0.20.1, Fabric API 0.169.0+26.3, Loom 1.19, Gradle 9.8.2.
 NeoForge: 26.3.0.119, ModDevGradle 2.0.151.
+Forge: 66.1.13 (Minecraft 26.3), ForgeGradle 7.
 
 ## What's here
 
 | Module | Stage | What it is |
 | --- | --- | --- |
 | `blockfall-core` | 2 (done) | The whole game with no Minecraft code: board, shapes, turning, falling, line clears, score, levels, rubble and game over. |
-| `blockfall-fabric` | 1 to 8 in part (done); polish round (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (operators can also use `/blockfall` commands). Packs `blockfall-core` inside its jar. Nearly all of its code is plain Minecraft code that the NeoForge mod shares. |
+| `blockfall-fabric` | 1 to 8 in part (done); polish round (to test in game) | The Fabric mod: the Game Base builds a framed board behind itself and runs the game on it, played with the Remote (operators can also use `/blockfall` commands). Packs `blockfall-core` inside its jar. Nearly all of its code is plain Minecraft code that the NeoForge and Forge mods share. |
 | `blockfall-neoforge` | New (to test in game) | The NeoForge mod. It compiles the same Java files and resources as `blockfall-fabric` (all but the two Fabric entrypoints) plus its own two entrypoints, so a change to the game only needs making once. Packs `blockfall-core` inside its jar. |
+| `blockfall-forge` | New (to test in game) | The Forge mod, built the same way as `blockfall-neoforge`: the shared files from `blockfall-fabric` plus Forge's own two entrypoints. Packs `blockfall-core` inside its jar. |
 
 ## Building
 
@@ -21,14 +23,17 @@ You need **JDK 25** (Minecraft 26.3 requires it). The first run downloads Gradle
 ./gradlew test                          # run the game-logic unit tests
 ./gradlew :blockfall-fabric:runClient   # start Minecraft with the Fabric mod
 ./gradlew :blockfall-neoforge:runClient # start Minecraft with the NeoForge mod
-./gradlew build                         # build both mod jars
+./gradlew :blockfall-forge:runClient    # start Minecraft with the Forge mod
+./gradlew build                         # build all three mod jars
 ```
 
 The Fabric jar ends up in `blockfall-fabric/build/libs/blockfall-1.0.0+26.3.jar`. To play it outside the dev environment, put it in your `mods` folder along with Fabric API for 26.3.
 
 The NeoForge jar ends up in `blockfall-neoforge/build/libs/blockfall-neoforge-1.0.0+26.3.jar`. Put it in the `mods` folder of a NeoForge install; it needs nothing else. It needs NeoForge 26.3.0.119 or newer.
 
-In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the project SDK to Java 25. IntelliJ shows each source folder under one module only, so the shared files appear under `blockfall-fabric`; edit them there. The NeoForge entrypoints in `blockfall-neoforge` may show the shared classes in red in the editor, but Gradle builds them fine.
+The Forge jar ends up in `blockfall-forge/build/libs/blockfall-forge-1.0.0+26.3.jar`. Put it in the `mods` folder of a Forge install; it needs nothing else. It is built and tested against Forge 66.1.13 for Minecraft 26.3.
+
+In IntelliJ IDEA, open the `blockfall` folder as a Gradle project and set the project SDK to Java 25. IntelliJ shows each source folder under one module only, so the shared files appear under `blockfall-fabric`; edit them there. The NeoForge and Forge entrypoints in `blockfall-neoforge` and `blockfall-forge` may show the shared classes in red in the editor, but Gradle builds them fine.
 
 ## Playing with the Remote
 
@@ -126,7 +131,7 @@ for (GameEvent e : game.drainEvents()) {
 
 ## Continuous build
 
-Every push to `main` (or to a version branch like this one) builds both jars on GitHub (Actions tab), runs the unit tests, and runs a smoke test on a real dedicated server, Fabric and then NeoForge, twice each: the first run places a Game Base, plays, checks the world, and leaves a game running as it saves and stops; the second run starts the same world and checks the game came back. The jars, build log and server logs are saved to the `builds` branch (`builds-<branch>` for other branches). If `.github/inspect.txt` lists Minecraft classes (or `files:<regex>` lines), the build also saves their members (or matching jar paths) to `api-dump.txt`. That's how the mod is written against the real 26.3 API; remove the file afterwards so normal builds skip it.
+Every push to `main` (or to a version branch like this one) builds all three jars on GitHub (Actions tab), runs the unit tests, and runs a smoke test on a real dedicated server, Fabric, then NeoForge, then Forge, twice each: the first run places a Game Base, plays, checks the world, and leaves a game running as it saves and stops; the second run starts the same world and checks the game came back. For Forge it also checks the jar has its `mods.toml`, `pack.mcmeta` and Mixin config. The jars, build log and server logs are saved to the `builds` branch (`builds-<branch>` for other branches). If `.github/inspect.txt` lists Minecraft classes (or `files:<regex>` lines), the build also saves their members (or matching jar paths) to `api-dump.txt`. That's how the mod is written against the real 26.3 API; remove the file afterwards so normal builds skip it.
 
 ## Files in blockfall-core
 
@@ -144,14 +149,14 @@ Every push to `main` (or to a version branch like this one) builds both jars on 
 
 ## Files in blockfall-fabric
 
-Everything here is shared with the NeoForge mod except `BlockfallFabric` and `client/BlockfallFabricClient`. Those two (and NeoForge's two) are the only files that use a loader's own API: they register things and pass the loader's events and packets to the shared code. The package is still named `...fabric` for that history.
+Everything here is shared with the NeoForge and Forge mods except `BlockfallFabric` and `client/BlockfallFabricClient`. Those two (and NeoForge's and Forge's two each) are the only files that use a loader's own API: they register things and pass the loader's events and packets to the shared code. The package is still named `...fabric` for that history.
 
 | File | What it does |
 | --- | --- |
 | `BlockfallFabric` | Fabric entrypoint: installs the Fabric hooks, registers blocks, items, packets, commands, the creative tab and the click guards |
 | `Blockfall` | The mod id and logger; `Blockfall.id(...)` makes `blockfall:` identifiers |
 | `platform/Platform`, `client/ClientPlatform` | The few things the shared code asks of the loader (send a packet, make a block entity type, register a key), filled in by each entrypoint |
-| `block/ModBlocks` | Registers the Game Base (with item), Board Cell and Frame blocks, and the creative tab entry |
+| `block/ModBlocks` | Registers the Game Base, Board Cell and Frame blocks (the Game Base's item is in `item/ModItems`) |
 | `block/GameBaseBlock` | The Game Base: remembers which way the player faced; right-click starts a game or shows the score |
 | `block/BoardCellBlock`, `block/CellMaterial` | Board squares; each borrows a vanilla block's look (Builder theme). No item, no drops |
 | `block/entity/GameBaseBlockEntity` | Builds the frame, runs the game each tick, keeps the world in step with the grid, tears down |
@@ -167,8 +172,8 @@ Everything here is shared with the NeoForge mod except `BlockfallFabric` and `cl
 | `block/FrameBlock` | The frame block; random ticks remove orphans |
 | `game/BoardVisuals` | Falling and waiting shapes (display entities), sky drop, line-clear and crumble effects, sounds, score text, landing marker |
 | `mixin/*Accessor` | Reach Display entity setters that are private in 26.3 |
-| `SmokeTest` | Server smoke test, active only when BLOCKFALL_SMOKE_TEST is set (CI); both loaders run it |
-| `item/ModItems`, `item/RemoteLink` | The Remote item, and the link (dimension + position) it stores, with its tooltip |
+| `SmokeTest` | Server smoke test, active only when BLOCKFALL_SMOKE_TEST is set (CI); every loader runs it |
+| `item/ModItems`, `item/RemoteLink` | The Remote and Game Base items, and the link (dimension + position) a Remote stores, with its tooltip. Items are registered here, after the blocks, because Forge only takes items while it registers items |
 | `network/RemoteInputPayload` | The key down/up packet from client to server |
 | `network/BigMessagePayload`, `network/Popups` | Big on-screen messages: countdown, pop-ups and info, with fallbacks |
 | `network/RemoteControl` | Server side of the Remote: checks every key report; blocks breaking and using while holding it |
@@ -185,3 +190,13 @@ Everything here is shared with the NeoForge mod except `BlockfallFabric` and `cl
 | `neoforge/BlockfallNeoForge` | NeoForge entrypoint: installs the NeoForge hooks; registers blocks, items and the block entity during NeoForge's register events; packets, commands, the creative tab and the click guards |
 | `neoforge/BlockfallNeoForgeClient` | NeoForge client entrypoint: key mappings, HUD layers, client packet handlers, the Remote's tick |
 | `templates/META-INF/neoforge.mods.toml` | NeoForge's mod description (versions filled in from `gradle.properties`) |
+
+## Files in blockfall-forge
+
+| File | What it does |
+| --- | --- |
+| `build.gradle` | Builds with ForgeGradle 7 from the same shared sources and resources as NeoForge (minus `fabric.mod.json`, `blockfall.mixins.json` and the two Fabric entrypoints); names the Mixin config in the jar's manifest and in the dev runs |
+| `forge/BlockfallForge` | Forge entrypoint: installs the Forge hooks; one optional packet channel for all five packets; registers blocks, items and the block entity during Forge's register events; commands, the creative tab and the click guards |
+| `forge/BlockfallForgeClient` | Forge client side (set up only on the client): key mappings, HUD layers, client packet handlers, the Remote's tick |
+| `templates/META-INF/mods.toml`, `templates/pack.mcmeta` | Forge's mod description and the resource pack description it needs to load the mod's assets and data (versions and pack format filled in from `gradle.properties`) |
+| `resources/blockfall.forge.mixins.json` | The same three Display accessors as on Fabric, at the Java level Forge's Mixin (0.8.7) knows |

@@ -1,0 +1,28 @@
+# Forge's description of the mod. The build fills in the versions from gradle.properties.
+modLoader = "javafml"
+loaderVersion = "${loader_version_range}"
+license = "MIT"
+
+[[mods]]
+modId = "blockfall"
+version = "${mod_version}"
+displayName = "Blockfall"
+authors = "ZacMods"
+logoFile = "assets/blockfall/icon.png"
+description = '''
+A giant falling-block puzzle board you build and play in the world, from real full-size blocks.
+'''
+
+[[dependencies.blockfall]]
+modId = "forge"
+mandatory = true
+versionRange = "${loader_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.blockfall]]
+modId = "minecraft"
+mandatory = true
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"

@@ -1,0 +1,115 @@
+// The Forge version of Blockfall, built with ForgeGradle 7 (based on Forge's MDK and its mixins example).
+// Like blockfall-neoforge, this compiles the shared Java files and resources from blockfall-fabric, minus
+// the Fabric-only ones, and adds Forge's own entrypoints.
+plugins {
+	id 'java'
+	id 'net.minecraftforge.gradle' version "${forgegradle_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = "blockfall-forge"
+}
+
+def fabricDir = project(':blockfall-fabric').projectDir
+def coreDir = project(':blockfall-core').projectDir
+
+// Forge's Mixin (0.8.7) knows Java levels up to 21, so Forge gets its own config of the same accessors.
+def mixinConfig = "blockfall.forge.mixins.json"
+
+sourceSets {
+	main {
+		java {
+			// The game logic, packed into the same jar (as on Fabric).
+			srcDir("${coreDir}/src/main/java")
+			// The shared mod code. On Forge, client and common code live in one jar.
+			srcDir("${fabricDir}/src/main/java")
+			srcDir("${fabricDir}/src/client/java")
+			// Fabric's entrypoints; Forge's own are in this project.
+			exclude('com/zacmods/blockfall/fabric/BlockfallFabric.java')
+			exclude('com/zacmods/blockfall/fabric/client/BlockfallFabricClient.java')
+		}
+		resources {
+			srcDir("${fabricDir}/src/main/resources")
+			// Written from CellMaterial.java by blockfall-fabric's generateBoardCellStates task.
+			srcDir("${fabricDir}/build/generated/resources")
+			exclude('fabric.mod.json')
+			exclude('blockfall.mixins.json')
+		}
+	}
+}
+
+minecraft {
+	runs {
+		configureEach {
+			workingDir = layout.projectDirectory.dir('run')
+			// Fail fast on event-listener mistakes while testing.
+			systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+			// In the dev runs the mod isn't a jar, so Mixin is told about the config here (the jar uses its manifest).
+			args "--mixin.config=${mixinConfig}"
+		}
+
+		register('client')
+
+		register('server') {
+			args '--nogui'
+		}
+	}
+}
+
+repositories {
+	minecraft.mavenizer(it)
+	maven fg.forgeMaven
+	maven fg.minecraftLibsMaven
+	mavenCentral()
+}
+
+dependencies {
+	implementation minecraft.dependency("net.minecraftforge:forge:${project.forge_minecraft_version}-${project.forge_version}")
+}
+
+// Writes mods.toml and pack.mcmeta with this branch's versions filled in.
+def generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+	def replaceProperties = [
+			mod_version            : project.mod_version,
+			loader_version_range   : project.forge_loader_version_range,
+			minecraft_version_range: project.forge_minecraft_version_range,
+			pack_format            : project.forge_pack_format,
+	]
+	inputs.properties replaceProperties
+	expand replaceProperties
+	from "src/main/templates"
+	into layout.buildDirectory.dir("generated/sources/modMetadata")
+}
+sourceSets.main.resources.srcDir(generateModMetadata)
+
+tasks.named("processResources") {
+	dependsOn(":blockfall-fabric:generateBoardCellStates")
+}
+tasks.matching { it.name == "sourcesJar" }.configureEach {
+	dependsOn(":blockfall-fabric:generateBoardCellStates")
+}
+
+jar {
+	manifest {
+		// How Mixin finds the config when the game loads the jar.
+		attributes['MixinConfigs'] = mixinConfig
+	}
+	from(rootProject.file("LICENSE")) {
+		rename { "${it}_blockfall" }
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}

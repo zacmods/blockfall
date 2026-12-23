@@ -1,0 +1,24 @@
+[15:30:17] [main/INFO] [MixinExtras|Service/]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+[15:30:23] [modloading-worker-0/INFO] [blockfall/]: [Blockfall smoke test] enabled, phase 1
+[15:30:32] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] placed Game Base at 8, 200, 8
+[15:30:34] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: Easy board built with a Base-only frame (just the base), waiting for a key
+[15:30:34] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: Light beams: lit side columns, solid metal base, core and sheath displays
+[15:30:34] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: Glass frame: glass on all three sides
+[15:30:34] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: orphan cells remove themselves; the board's own blocks stay
+[15:30:35] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: nothing falls until a key is pressed
+[15:30:36] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: counting down
+[15:30:39] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: countdown done: falling shape, both waiting shapes and score text are showing
+[15:30:39] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: hard drop locked 4 Wool-theme cells and scored
+[15:30:39] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: everything standing where the shape landed was pushed out
+[15:30:44] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: stop crumbled the stack and removed the shapes
+[15:30:44] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: the finished game went on the board's high-score table
+[15:30:45] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: breaking the base removed frame, cells and displays
+[15:30:50] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] leaving a game running with score 44
+[15:30:50] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] PASS phase 1
+[15:30:57] [main/INFO] [MixinExtras|Service/]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+[15:31:03] [modloading-worker-0/INFO] [blockfall/]: [Blockfall smoke test] enabled, phase 2
+[15:31:11] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: after a restart the game is back, paused, with its board, cells and score
+[15:31:15] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: a key and a countdown carry the saved game on
+[15:31:15] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: no leftover display entities after the restart
+[15:31:19] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] ok: pause holds the game; continuing counts down first
+[15:31:19] [Server thread/INFO] [blockfall/]: [Blockfall smoke test] PASS phase 2

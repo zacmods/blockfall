@@ -1,0 +1,6 @@
+commit=498f946fcc4864d6b7ad18a5c3c8b94d9a4d2ee9
+outcome=success
+smoke=success
+smoke_neoforge=success
+smoke_forge=success
+run=https://github.com/zacmods/blockfall/actions/runs/51367566627

@@ -3,6 +3,7 @@ package com.zacmods.blockfall.fabric.network;
 import com.zacmods.blockfall.core.Input;
 import com.zacmods.blockfall.fabric.block.ModBlocks;
 import com.zacmods.blockfall.fabric.block.entity.GameBaseBlockEntity;
+import com.zacmods.blockfall.fabric.item.ModComponents;
 import com.zacmods.blockfall.fabric.item.ModItems;
 import com.zacmods.blockfall.fabric.item.RemoteLink;
 import net.minecraft.core.BlockPos;
@@ -73,7 +74,7 @@ public final class RemoteControl {
 		if (!holdsRemote(player)) {
 			return null;
 		}
-		RemoteLink link = stack.get(ModItems.REMOTE_LINK);
+		RemoteLink link = stack.get(ModComponents.REMOTE_LINK);
 		if (link == null) {
 			if (pressed) {
 				Popups.info(player, Component.literal("This Remote isn't linked. Right-click a Game Base with it."));
@@ -113,7 +114,7 @@ public final class RemoteControl {
 		if (!holdsRemote(player) || player.level() != base.getLevel()) {
 			return false;
 		}
-		RemoteLink link = player.getMainHandItem().get(ModItems.REMOTE_LINK);
+		RemoteLink link = player.getMainHandItem().get(ModComponents.REMOTE_LINK);
 		return link != null
 				&& link.target().dimension().equals(player.level().dimension())
 				&& link.target().pos().equals(base.getBlockPos())

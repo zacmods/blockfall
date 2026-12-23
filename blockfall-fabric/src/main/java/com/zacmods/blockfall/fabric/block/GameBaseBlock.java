@@ -4,6 +4,7 @@ import com.zacmods.blockfall.fabric.network.Popups;
 import com.zacmods.blockfall.core.BlockfallGame;
 import com.zacmods.blockfall.fabric.block.entity.GameBaseBlockEntity;
 import com.zacmods.blockfall.fabric.block.entity.ModBlockEntities;
+import com.zacmods.blockfall.fabric.item.ModComponents;
 import com.zacmods.blockfall.fabric.item.ModItems;
 import com.zacmods.blockfall.fabric.item.RemoteLink;
 import com.zacmods.blockfall.fabric.network.SetupNetworking;
@@ -101,9 +102,9 @@ public class GameBaseBlock extends BaseEntityBlock {
 		}
 		if (level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof GameBaseBlockEntity base) {
 			GlobalPos here = GlobalPos.of(level.dimension(), pos);
-			RemoteLink link = stack.get(ModItems.REMOTE_LINK);
+			RemoteLink link = stack.get(ModComponents.REMOTE_LINK);
 			if (link == null || !link.target().equals(here)) {
-				stack.set(ModItems.REMOTE_LINK, new RemoteLink(here));
+				stack.set(ModComponents.REMOTE_LINK, new RemoteLink(here));
 				stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 				Popups.info(player, Component.literal("Remote linked to this Game Base. Right-click again to set up a game."));
 			} else {

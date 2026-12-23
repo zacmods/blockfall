@@ -4,6 +4,7 @@ import com.zacmods.blockfall.fabric.block.ModBlocks;
 import com.zacmods.blockfall.fabric.block.entity.ModBlockEntities;
 import com.zacmods.blockfall.fabric.command.BlockfallCommands;
 import com.zacmods.blockfall.fabric.game.LoadedBases;
+import com.zacmods.blockfall.fabric.item.ModComponents;
 import com.zacmods.blockfall.fabric.item.ModItems;
 import com.zacmods.blockfall.fabric.network.ApplySetupPayload;
 import com.zacmods.blockfall.fabric.network.BigMessagePayload;
@@ -58,6 +59,7 @@ public class BlockfallFabric implements ModInitializer {
 			}
 		});
 
+		ModComponents.initialize();
 		ModBlocks.initialize();
 		ModItems.initialize();
 		ModBlockEntities.initialize();

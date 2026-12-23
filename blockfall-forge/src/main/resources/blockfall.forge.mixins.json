@@ -1,0 +1,16 @@
+{
+	"required": true,
+	"package": "com.zacmods.blockfall.fabric.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"BlockDisplayAccessor",
+		"DisplayAccessor",
+		"TextDisplayAccessor"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

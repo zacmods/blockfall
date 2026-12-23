@@ -10,9 +10,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The few things the shared code needs from the mod loader on the server side. Fabric and NeoForge
+ * The few things the shared code needs from the mod loader on the server side. Fabric, NeoForge and Forge
  * each install their own {@link Hooks} first thing when the mod loads; everything else in the mod is
- * plain Minecraft code that both loaders share.
+ * plain Minecraft code that all the loaders share.
  */
 public final class Platform {
 	public interface Hooks {

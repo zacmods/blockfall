@@ -104,8 +104,8 @@ public final class BlockfallNeoForge {
 
 	/**
 	 * NeoForge only lets mods register while it posts these events, so this is when the shared classes
-	 * are first touched (which registers their fields). Every registry is open for the whole round, so a
-	 * Game Base's item can go in alongside its block.
+	 * are first touched (which registers their fields). Blocks come first, then items (the Game Base's
+	 * item included), then block entity types.
 	 */
 	private static void register(RegisterEvent event) {
 		if (event.getRegistryKey().equals(Registries.BLOCK)) {

@@ -7,8 +7,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -17,9 +15,12 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 public final class ModBlocks {
 	public static final Identifier GAME_BASE_ID = Blockfall.id("game_base");
 
-	/** As tough as stone and needs a pickaxe, like stone. Drops itself (see its loot table). */
-	public static final Block GAME_BASE = register(
-			GAME_BASE_ID,
+	/**
+	 * As tough as stone and needs a pickaxe, like stone. Drops itself (see its loot table). Its item is
+	 * registered by {@code ModItems}, with the other items: Forge only takes items while it registers items.
+	 */
+	public static final Block GAME_BASE = registerBlockOnly(
+			ResourceKey.create(Registries.BLOCK, GAME_BASE_ID),
 			GameBaseBlock::new,
 			BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
 	);
@@ -51,22 +52,13 @@ public final class ModBlocks {
 	public static void initialize() {
 	}
 
-	private static Block register(Identifier id, Function<BlockBehaviour.Properties, Block> factory,
-			BlockBehaviour.Properties properties) {
-		ResourceKey<Block> blockKey = ResourceKey.create(Registries.BLOCK, id);
-		Block block = factory.apply(properties.setId(blockKey));
-		Registry.register(BuiltInRegistries.BLOCK, blockKey, block);
-
-		ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, id);
-		BlockItem item = new BlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(itemKey));
-		Registry.register(BuiltInRegistries.ITEM, itemKey, item);
-
-		return block;
-	}
-
 	private static Block registerBlockOnly(String name, Function<BlockBehaviour.Properties, Block> factory,
 			BlockBehaviour.Properties properties) {
-		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Blockfall.id(name));
+		return registerBlockOnly(ResourceKey.create(Registries.BLOCK, Blockfall.id(name)), factory, properties);
+	}
+
+	private static Block registerBlockOnly(ResourceKey<Block> key, Function<BlockBehaviour.Properties, Block> factory,
+			BlockBehaviour.Properties properties) {
 		Block block = factory.apply(properties.setId(key));
 		return Registry.register(BuiltInRegistries.BLOCK, key, block);
 	}
